@@ -204,7 +204,7 @@
   },
   "计算机网络/Huawei-Datacom/Theory/OSPF.md": {
     "target": "ospf.md",
-    "hash": "97145ce9b53c6ee4da10cd94a6c89ae96c7930903034d6ea6ed723a11a7fa4e3",
+    "hash": "d91799cdccd1e55fe78f80b78dd7025f811b4904d200fa2670bc09b9f5fdcce8",
     "title": "OSPF",
     "category": "华为 Datacom",
     "pubDate": "2026-12-26"
@@ -225,7 +225,7 @@
   },
   "计算机网络/Huawei-Datacom/Theory/Segment-Routing.md": {
     "target": "segment-routing.md",
-    "hash": "018a8769f3a0b64c7cc4c521434887286fd6362a89701730288cf6e89d131bf9",
+    "hash": "a18700ce697cb441836301f746f57ae959f1420b496e6ee10e0fe0defd5ee22d",
     "title": "Segment-Routing",
     "category": "华为 Datacom",
     "pubDate": "2026-12-26"
