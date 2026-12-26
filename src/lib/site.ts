@@ -6,13 +6,10 @@ export const siteConfig = {
     '记录网络工程实验笔记、理论笔记与 EVE-NG Lab Exam 项目更新。',
   nav: [
     { label: '文章', href: '/', match: 'posts' },
-    { label: '实验笔记', href: '/notes/experiment/', match: 'experiment' },
-    { label: '理论笔记', href: '/notes/theory/', match: 'theory' },
-    { label: '使用手册', href: '/manual/', match: 'manual' },
+    { label: '理论', href: '/notes/theory/', match: 'theory' },
+    { label: '实验', href: '/notes/experiment/', match: 'experiment' },
+    { label: 'EVE-NG Lab Exam手册', href: '/manual/', match: 'manual' },
     { label: '更新日志', href: '/changelog/', match: 'changelog' },
-    { label: '分类', href: '/categories/', match: 'categories' },
-    { label: '标签', href: '/tags/', match: 'tags' },
-    { label: '归档', href: '/archive/', match: 'archive' },
     { label: '关于', href: '/about/', match: 'about' },
   ] as const,
   social: [

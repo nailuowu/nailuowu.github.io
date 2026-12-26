@@ -99,6 +99,9 @@ const canonicalURL = new URL(canonicalPath, Astro.site ?? Astro.url).toString();
       <div class="container footer-inner">
         <span>© {new Date().getFullYear()} {siteConfig.author} · 以 Markdown 书写，由 GitHub Pages 托管</span>
         <div class="footer-links">
+          <a href="/categories/">分类</a>
+          <a href="/tags/">标签</a>
+          <a href="/archive/">归档</a>
           <a href="/rss.xml">RSS</a>
           <a href="/sitemap-index.xml">Sitemap</a>
           {siteConfig.social.map((item) => (
