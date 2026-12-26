@@ -1,6 +1,6 @@
 ---
-title: IPSec VPN
-pubDate: 2026-12-25
+title: IPSec-VPN
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, BGP, 拓扑]
 type: note
@@ -29,7 +29,6 @@ IPsec（IP Security）是 IETF 制定的一组开放式网络安全协议族，�
 IPsec VPN 可与 GRE、L2TP 等技术组合使用：IPsec 负责加密与认证，GRE/L2TP 负责多协议、组播或二层接入承载，从而兼顾安全性与组网灵活性。
 
 ---
-
 ### 2. 密码学基础
 
 #### 2.1 对称加密与非对称加密
@@ -57,7 +56,6 @@ IPsec 采用**混合密码体制**：先用非对称算法（如 DH 密钥交换
 | IKE 身份认证 | 预共享密钥 PSK、RSA 数字签名、数字信封、EAP | PSK 配置简单；证书方式扩展性更好；EAP 常用于远程接入 |
 
 ---
-
 ### 3. IPsec 协议框架
 
 IPsec 体系可拆解为四个互相配合的组成部分：
@@ -72,7 +70,6 @@ IPsec 体系可拆解为四个互相配合的组成部分：
 **ISAKMP（Internet Security Association and Key Management Protocol，RFC 2408）** 定义了协商、建立、修改与删除 SA 的通用消息格式与过程，但不限定具体 SA 格式；IKE 构建在其上，通常承载于 **UDP 端口 500**（检测到 NAT 后切换至 4500），为 IPsec 提供自动协商密钥、建立安全联盟与身份认证服务。
 
 ---
-
 ### 4. 安全协议 AH
 
 AH（Authentication Header，认证头，协议号 51）提供数据源认证、数据完整性校验与抗重放，**不提供数据加密**。它在标准 IP 报头之后插入 AH 头，对报文与认证密钥执行 Hash 计算，接收方以同样方法计算并比对结果，传输中任何改动都会使校验失败。
@@ -89,7 +86,6 @@ AH（Authentication Header，认证头，协议号 51）提供数据源认证、
 **认证范围**：传输模式下 AH 验证包括原 IP 头在内的整个 IP 报文；隧道模式下 AH 验证包括新增外层 IP 头在内的整个新 IP 报文。这一「验证范围涵盖外层 IP 头」的特性使 AH 与 NAT 天然冲突：NAT 修改外层 IP 地址后必然导致 ICV 校验失败，因此 AH **不支持 NAT 穿越**。
 
 ---
-
 ### 5. 安全协议 ESP
 
 ESP（Encapsulating Security Payload，封装安全载荷，协议号 50）同时提供**加密、数据源认证、完整性校验与抗重放**，是现网最常用的 IPsec 安全协议。ESP 头插在 IP 头之后，报文尾部追加 ESP Trailer（填充、填充长度、下一头部）与可选的 ESP Auth Data（ICV）。
@@ -106,7 +102,6 @@ ESP（Encapsulating Security Payload，封装安全载荷，协议号 50）同�
 **认证与加密范围**：ESP 的加密范围在传输模式下为传输层头、数据与 ESP 报尾，在隧道模式下还包括原始 IP 头；其认证范围包括 ESP 头、被加密部分与 ESP 报尾，**不包括外层新 IP 头**。因此 ESP 无法保证外层 IP 头的安全，但也正因如此，NAT 修改外层 IP 地址不会破坏 ESP 的 ICV 校验；不过传统 ESP 头没有端口字段，NAPT 无法对其做端口转换，必须借助 NAT-T 封装为 UDP 报文才能穿越。
 
 ---
-
 ### 6. 封装模式：传输模式与隧道模式
 
 IPsec 可把安全协议字段以两种方式插入原始 IP 报文：
@@ -119,7 +114,6 @@ IPsec 可把安全协议字段以两种方式插入原始 IP 报文：
 在隧道模式下，AH 的完整性验证覆盖包括新 IP 头在内的整个新报文，ESP 的验证覆盖 ESP 头、原 IP 头、传输层头、数据与 ESP 报尾但不覆盖新 IP 头，ESP 的加密则覆盖原 IP 头及其后所有受保护部分。若同时选用 AH 与 ESP（AH-ESP 组合），通常先 ESP 后 AH，以兼顾加密与最大范围的认证。华为设备 IPsec 安全提议缺省使用 ESP 协议与隧道模式。
 
 ---
-
 ### 7. AH 与 ESP 对比及选型
 
 | 维度 | AH | ESP |
@@ -135,7 +129,6 @@ IPsec 可把安全协议字段以两种方式插入原始 IP 报文：
 在绝大多数分支互联与远程接入场景中，ESP 隧道模式即可同时满足加密与认证需求；只有对报文头完整性有极端要求且不经过 NAT 的特殊场景才考虑叠加 AH。
 
 ---
-
 ### 8. 安全联盟 SA
 
 #### 8.1 定义与唯一标识
@@ -155,7 +148,6 @@ SA 是**单向的逻辑连接**，因此两个对等体之间的双向通信至�
 | 适用 | 设备少、拓扑固定的小型网络或特殊互通 | 绝大多数现网场景 |
 
 ---
-
 ### 9. IKE 与身份认证
 
 #### 9.1 IKE 的作用
@@ -173,7 +165,6 @@ IKE（Internet Key Exchange）是 IPsec 的信令协议，基于 UDP 500 承载 
 IKEv2 还支持 EAP 扩展认证，常用于远程用户接入场景。华为设备上 IKE 安全提议缺省认证方法为 pre-share、认证算法 SHA2-256、加密算法 AES-256、DH 组 group14。
 
 ---
-
 ### 10. IKEv1 协商流程
 
 IKEv1 采用两个阶段建立 IPsec SA。
@@ -192,7 +183,6 @@ IKEv1 采用两个阶段建立 IPsec SA。
 采用**快速模式（Quick Mode）**，通过 3 条 ISAKMP 消息完成：发起方发送被保护的数据流范围、IPsec 安全提议与身份认证信息；响应方确认参数并基于第一阶段密钥、SPI、协议等衍生出本方向独有的加密与验证密钥；发起方回送确认消息。若启用 **PFS（Perfect Forward Secrecy，完善的前向安全性）**，第二阶段需再次执行 DH 交换计算共享密钥参与密钥派生，使 IKE SA 密钥泄露也不至于危及 IPsec 数据密钥。
 
 ---
-
 ### 11. IKEv2 协商流程
 
 IKEv2 简化了 IKEv1 的两阶段流程，修复了多处密码学安全漏洞，并把 NAT 穿越等扩展纳入标准框架；所有消息均以「请求—响应」成对出现，未按时收到确认则重传。
@@ -208,7 +198,6 @@ IKEv2 简化了 IKEv1 的两阶段流程，修复了多处密码学安全漏洞�
 与 IKEv1 相比，IKEv2 建一对 SA 只需 4 条消息（IKEv1 至少 9 条），新增 SA 只需 2 条消息而无需重建 IKE SA，且内建 NAT-T 与更完善的重传与错误处理，是新部署的推荐版本。
 
 ---
-
 ### 12. 感兴趣流：ACL 方式与路由方式
 
 IPsec 基于「感兴趣流」触发保护，只有匹配定义范围的数据才会被加密或认证。定义方式有两种：
@@ -221,7 +210,6 @@ IPsec 基于「感兴趣流」触发保护，只有匹配定义范围的数据�
 现网中 GRE Over IPsec 一般使用路由方式定义被保护流：私网路由指向 Tunnel 接口，Tunnel 接口再绑定到 IPsec 虚拟隧道接口或由安全框架统一保护，从而把「哪些流量要进隧道」的问题转化为路由问题。
 
 ---
-
 ### 13. NAT 穿越（NAT-T）
 
 #### 13.1 问题成因
@@ -243,7 +231,6 @@ IPsec 基于「感兴趣流」触发保护，只有匹配定义范围的数据�
 | NAT 提供 NAT Server，将 UDP 500/4500 映射到分部网关 | 总部可手工指定对等体 | 总部与分部均可主动发起协商 |
 
 ---
-
 ### 14. 策略模板与多分支部署
 
 传统 ISAKMP 方式 IPsec 安全策略要求明确对端 IP 地址，适合对端地址固定的点到点场景；但总部面对大量分支、门店或移动对等体时，逐一维护对等体配置既臃肿又无法应对动态地址。
@@ -251,7 +238,6 @@ IPsec 基于「感兴趣流」触发保护，只有匹配定义范围的数据�
 **策略模板方式**允许不指定对端 IP（或指定地址段/域名），总部只需维护一个 IKE 对等体与一个策略模板即可接受大量分支的建链请求。约束在于：一对 IPsec 对等体之间**只能有一端配置策略模板方式作为协商响应方**，另一端必须配置 ISAKMP 方式作为协商发起方；策略模板中引用 IPsec 安全提议与 IKE 对等体为必选，其余参数由发起方决定、响应方接受其建议。园区控制器场景下（如 iMaster NCE-Campus），总部配置 IPsec 模板监听 Spoke 请求，站点子网网段在建链时携带到对端生成静态 UNR 路由，实现 Hub-Spoke 或 Full-Mesh 的控制器编排。
 
 ---
-
 ### 15. 组合部署：GRE/L2TP Over IPsec
 
 #### 15.1 GRE Over IPsec
@@ -267,72 +253,7 @@ L2TP 提供远程拨号接入但既不加密也不保证隐私。先做 L2TP 封
 在 SD-WAN 与广域 EVPN 架构中，IPsec 仍承担数据通道加密职责，而控制面可由 BGP EVPN、NHRP 或控制器统一编排，实现多链路隧道枚举、集中策略下发与自动化运维；DSVPN 建立的动态 GRE 隧道同样可叠加 IPsec 保护。
 
 ---
-
-### 16. 华为 VRP 配置参考
-
-#### 16.1 基础配置逻辑（ISAKMP 方式）
-
-```text
-# 1. 定义感兴趣流
-acl number 3000
- rule permit ip source 10.1.1.0 0.0.0.255 destination 192.168.1.0 0.0.0.255
-
-# 2. 配置IKE安全提议与对等体
-ike proposal 10
- encryption-algorithm aes-256
- dh group14
- authentication-algorithm sha2-256
- authentication-method pre-share
-ike peer peer1
- version 2
- pre-shared-key cipher Huawei@123
- remote-address 200.1.1.1
- ike-proposal 10
-
-# 3. 配置IPsec安全提议
-ipsec proposal prop1
- transform esp
- encapsulation-mode tunnel
- esp authentication-algorithm sha2-256
- esp encryption-algorithm aes-256
-
-# 4. 配置IPsec安全策略并引用ACL、提议与对等体
-ipsec policy pol1 10 isakmp
- security acl 3000
- proposal prop1
- ike-peer peer1
-
-# 5. 接口下调用
-interface GigabitEthernet0/0/0
- ipsec policy pol1
-```
-
-#### 16.2 策略模板方式与 NAT-T
-
-```text
-ipsec policy-template tpl1 10
- proposal prop1
- ike-peer peer1
-ipsec policy pol1 10 isakmp template tpl1
-# IKE对等体视图下开启NAT穿越（缺省通常已开启）
-ike peer peer1
- nat-traversal enable
-# 安全提议修改需先取消接口下策略应用，再重新应用方可生效
-```
-
-#### 16.3 常用验证命令
-
-```text
-display ike proposal | peer | sa
-display ipsec proposal | policy | sa
-display ipsec statistics
-display ipsec session
-display acl 3000
-```
-
----
-
-### 17. 分层排障与典型故障
+### 16. 分层排障与典型故障
 
 建议按「公网与 UDP 500/4500 可达性 → IKE 提议与认证 → 感兴趣流匹配 → IPsec 提议与 SA → 加解密统计与 NAT 会话」逐层排查。
 

@@ -28,7 +28,6 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 DiffServ 的关键在于把复杂性推到网络边界：核心设备只需依据少数几个优先级标记做队列调度与丢弃，既具备差异化服务能力，又保持了良好的可扩展性。
 
 ---
-
 ### 2. 报文处理流水线与优先级映射
 
 #### 2.1 典型处理流程
@@ -64,10 +63,9 @@ DiffServ 的关键在于把复杂性推到网络边界：核心设备只需依�
 - **简单流分类**：仅依据报文头已有优先级字段做粗略分类与映射，处理速度快，适用于 DS 域内部节点，核心转发设备通常只做简单流分类。
 - **复杂流分类**：依据五元组（源/目的 IP、源/目的端口、协议号）、DSCP、VLAN、应用特征等组合规则精细识别流量，通常部署在 **DS 域边界设备的入方向**，先识别语音、视频等关键业务并重标记优先级，域内设备再基于标记做简单流分类。
 
-华为 MQC（Modular QoS Command-Line）通过三件套实现复杂流分类：`traffic classifier` 定义匹配规则、`traffic behavior` 定义动作（重标记、监管、整形、队列、丢弃等）、`traffic policy` 将二者绑定并应用到接口或 VPN 实例。
+华为 MQC（Modular QoS Command-Line）通过三件套实现复杂流分类：`traffic classifier` 定义匹配规则、`traffic behavior` 定义动作（重标记、监管、整形、队列、丢弃等）、流策略 将二者绑定并应用到接口或 VPN 实例。
 
 ---
-
 ### 3. 流量限速：令牌桶、监管与整形
 
 #### 3.1 令牌桶三种算法
@@ -97,7 +95,6 @@ CAR（Committed Access Rate）具备限速与流分类双重功能：用令牌�
 **选型经验**：对丢包不敏感但要求低时延的实时业务不宜整形；对丢包敏感的上网、文件下载、批量同步等流量适合在出口整形，避免被下游运营商直接丢弃。
 
 ---
-
 ### 4. 拥塞避免：从尾丢弃到 WRED
 
 #### 4.1 拥塞成因与尾丢弃的缺陷
@@ -116,7 +113,6 @@ WRED（Weighted Random Early Detection）在此基础上按 DSCP 或 IP 优先�
 需要强调：**拥塞避免并不能消除拥塞**，它只是通过提前、有区分地丢弃报文，避免尾丢弃引发的 TCP 全局同步与关键业务被无差别误杀。
 
 ---
-
 ### 5. 拥塞管理：队列与调度算法
 
 #### 5.1 端口队列分组
@@ -140,7 +136,6 @@ WRED（Weighted Random Early Detection）在此基础上按 DSCP 或 IP 优先�
 队列模板 `qos queue-profile` 用于配置各队列的调度模式（如 `schedule pq 5`、`schedule wfq 1-4`），并在接口出方向应用。
 
 ---
-
 ### 6. HQoS 与层次化带宽管理
 
 #### 6.1 传统 QoS 的局限
@@ -170,53 +165,12 @@ HQoS（Hierarchical QoS）通过多级队列实现「先区分用户、再区分
 三者定位可概括为：**QoS 最大化统计复用、HQoS 提供用户级精细调度、FlexE/信道化子接口提供独享资源与确定性保障**。
 
 ---
+### 7. 广域网 QoS 部署原则
 
-### 7. 广域网 QoS 部署与华为 VRP 配置速查
-
-#### 7.1 部署原则
-
-广域链路通常是端到端瓶颈，QoS 建议遵循「边界分类标记、核心简单调度、出口整形匹配 SLA」：
-
+广域链路通常是端到端瓶颈，QoS 部署建议遵循「边界分类标记、核心简单调度、出口整形匹配 SLA」：
 - 由 CE 或 CE 下游设备完成业务流 DSCP 标记，PE 在 VPN 接入接口部署简单流分类，把 DSCP 映射到内部队列，避免过度消耗广域核心设备转发资源；若 CE 无标记能力，才在 PE 入口做复杂流分类。
 - 在广域出口配置流量整形，使发送速率不超过运营商 MSTP/专线限速值，避免进入运营商网络后被丢弃。
 - 典型业务优先级规划：协议报文 CS7/CS6 进 PQ；核心生产与语音 EF 进 PQ；视频 AF4 进 PQ 或高权重 WFQ；外联 AF3、办公测试 AF2 进 WFQ；其他 BE 尽力而为。
-
-```text
-# 1. 配置优先级映射（信任 DSCP）
-interface GigabitEthernet0/0/0
- trust dscp
-
-# 2. 复杂流分类与重标记（MQC 三件套）
-traffic classifier VOICE operator or
- if-match acl 3000
-traffic behavior VOICE
- remark dscp ef
- car cir 2000 cbs 200000 pir 4000 pbs 400000  # 示例：监管
-traffic policy WAN-QOS
- classifier VOICE behavior VOICE
-interface GigabitEthernet0/0/0
- traffic-policy WAN-QOS inbound
-
-# 3. 队列模板与拥塞管理/避免
-drop-profile WRED-PROFILE
- wred dscp
-  dscp ef low-limit 80 high-limit 100 discard-percentage 10
-  dscp af31 low-limit 50 high-limit 80 discard-percentage 30
-qos queue-profile WAN-QUEUE
- queue 5 pq                 # EF 严格优先
- queue 2 wfq weight 20      # AF2 加权公平
- queue 3 wfq weight 30
- queue 6 wred WRED-PROFILE
-interface GigabitEthernet0/0/1
- qos queue-profile WAN-QUEUE
- qos gts cir 20000 cbs 2000000   # 出口整形匹配 20M 专线
-
-# 4. 验证
-display traffic classifier user-defined
-display traffic policy statistics interface GigabitEthernet0/0/0 inbound
-display qos queue-profile WAN-QUEUE
-display qos car statistics interface GigabitEthernet0/0/0 inbound
-```
 
 ---
 
@@ -224,9 +178,9 @@ display qos car statistics interface GigabitEthernet0/0/0 inbound
 
 | 现象 | 可能原因 | 排查与处置 |
 |---|---|---|
-| 语音业务时延抖动大 | 未进入 PQ/EF 队列；PQ 流量过大触发限速或挤压；出口未整形被运营商丢弃 | 检查 DSCP 映射、`display qos queue-profile` 与队列丢弃统计 |
-| 关键业务丢包严重 | CAR 规格偏小；WRED 门限过低；队列缓存溢出 | 查看 `display qos car statistics` 与丢弃模板配置，调整 CIR/门限 |
+| 语音业务时延抖动大 | 未进入 PQ/EF 队列；PQ 流量过大触发限速或挤压；出口未整形被运营商丢弃 | 检查 DSCP 映射、队列模板与统计信息 与队列丢弃统计 |
+| 关键业务丢包严重 | CAR 规格偏小；WRED 门限过低；队列缓存溢出 | 查看 CAR 统计信息 与丢弃模板配置，调整 CIR/门限 |
 | 低优先级业务几乎不通 | PQ 未限速导致饿死；WFQ 权重分配失衡 | 对 PQ 增加监管或整形，重新分配 WFQ 权重 |
-| 两端 QoS 策略不生效 | 中间节点未信任 DSCP 或映射表被重置；入口与出口方向套错 | 逐跳核对 `trust` 配置、映射表与 `traffic-policy` 应用方向 |
+| 两端 QoS 策略不生效 | 中间节点未信任 DSCP 或映射表被重置；入口与出口方向套错 | 逐跳核对 信任优先级配置、映射表与 流策略 应用方向 |
 | 出口整形后时延增大 | 缓存积压属于整形的预期代价；缓存过小又丢包 | 结合业务容忍度调整 CBS/队列缓存，必要时改用资源预留或切片 |
 | 多租户带宽抢占 | 使用传统 QoS 而非 HQoS/信道化子接口 | 引入 HQoS 多级调度或 FlexE 切片提供用户级隔离 |

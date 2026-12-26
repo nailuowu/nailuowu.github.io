@@ -16,7 +16,6 @@ SR-BE（Segment Routing Best Effort）是 Segment Routing 的**尽力而为转�
 SR-BE 的价值在于：只需在 IGP 上扩展 SID 分发即可建立基础 LSP，无需 LDP 会话与标签协商，也无需 RSVP-TE 逐跳信令与状态维护，协议面大幅简化；在 SRv6 演进早期，可基于 IPv6 路由可达性快速开通业务，后续再按需为高价值业务叠加 SR Policy。
 
 ---
-
 ### 2. 建立原理：Prefix SID 与 SRGB 计算
 
 SR-BE LSP 的建立只需两项动作：**标签分配/发布**与**路径计算**，且均由 IGP 完成（基于控制器创建时才额外需要拓扑上报）。
@@ -28,7 +27,6 @@ SR-BE LSP 的建立只需两项动作：**标签分配/发布**与**路径计算
 以目的节点 R4 发布 Prefix SID=100 为例，四台设备的 SRGB 分别为 20000～65535、30000～65535、40000～65535、50000～65535，则各节点入站标签依次为 20100、30100、40100、50100，上游的出站标签等于下游的入站标签，形成一条完整 LSP。由于 Prefix SID 全局有效而实际标签值由各节点本地 SRGB 决定，**全网建议统一 SRGB** 以简化排障与跨域互通。
 
 ---
-
 ### 3. 数据转发流程
 
 SR-MPLS BE 的标签操作与 LDP LSP 一致，遵循 Push / Swap / Pop 三步：
@@ -42,7 +40,6 @@ SR-MPLS BE 的标签操作与 LDP LSP 一致，遵循 Push / Swap / Pop 三步�
 因为栈顶是 Node/Prefix SID，中间节点在转发时若存在多条等价最短路径，可以自然使用 **ECMP 负载分担**，这是相对 RSVP-TE 严格显式路径的一大优势。
 
 ---
-
 ### 4. 流量引入方式
 
 SR-BE 没有隧道接口，因此不同于 SR-TE 可通过 Tunnel 接口引流，其引流方式主要有三类：
@@ -56,7 +53,6 @@ SR-BE 没有隧道接口，因此不同于 SR-TE 可通过 Tunnel 接口引流�
 在 L3VPN over SR-BE 中，转发过程与基于 LDP 的 BGP/MPLS IP VPN 类似：PE 间通过 MP-BGP 交换私网路由，公网隧道由 SR-BE 提供，数据面封装私网标签与 SR-BE 公网标签。SRv6 BE 中则由源 PE 依据 VPN 路由查到目的 VPN SID（如 End.DT4），直接把 IPv6 报文目的地址设为该 SID，依赖 IGP 发布的 Locator 路由尽力而为转发，**正常不添加 SRH**。
 
 ---
-
 ### 5. 保护机制与能力边界
 
 SR-BE 依赖 IGP 收敛与 **TI-LFA FRR** 提供本地链路/节点保护：IGP 使能 TI-LFA 后，节点基于收敛后拓扑预先计算无环备份路径，故障瞬间切换，再等待 IGP 重收敛。在 L3VPN over SR-BE 尾节点故障时，仍需结合 **VPN FRR**；在 SRv6 BE 中，Anycast FRR 也可通过双归 PE 部署相同 Locator 与 VPN SID 实现尾节点保护，但需静态指定 VPN SID 且受 IGP 优选限制。
@@ -70,35 +66,7 @@ SR-BE 依赖 IGP 收敛与 **TI-LFA FRR** 提供本地链路/节点保护：IGP 
 | 适用场景 | 全网基础连通、普通业务、Policy 逃生路径 | 高价值业务、SLA 差异化需求 |
 
 ---
-
-### 6. 华为 VRP 配置参考
-
-```text
-# IS-IS 使能 SR-MPLS 并发布 Prefix SID
-isis 1
- cost-style wide
- segment-routing mpls
-interface LoopBack0
- isis prefix-sid index 100
-
-# 全局 SRGB（建议全网统一）
-segment-routing
- global-block 16000 23999
-
-# 静态路由迭代到 SR-BE LSP
-ip route-static 192.168.10.0 255.255.255.0 4.4.4.4
-
-# L3VPN over SR-BE（BGP 私网路由按下一跳迭代）
-bgp 65001
- ipv4-family vpn-instance vpna
-  segment-routing ipv6 best-effort        # SRv6 BE 场景
-```
-
-验证命令：`display segment-routing prefix mpls routing`、`display mpls lsp`、`display ip routing-table <prefix>`、`display tunnel-info all`（查看 `srbe-lsp` 类型隧道）、`display bgp vpnv4 all routing-table`。
-
----
-
-### 7. 排障
+### 6. 排障
 
 | 现象 | 排查方向 |
 |---|---|

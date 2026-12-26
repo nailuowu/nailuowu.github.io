@@ -16,7 +16,6 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 BFD（Bidirectional Forwarding Detection，双向转发检测）提供了一个**通用的、标准化的、介质无关且协议无关的快速故障检测机制**。它在两个系统间建立会话并周期性发送轻量级检测报文，一旦规定时间内收不到对端报文即判定转发路径故障，再把结果通知上层应用模块。BFD 本身不负责选路或切换，只负责「快速发现」，真正的流量保护由被服务的 OSPF、静态路由、VRRP、BGP、MPLS 等模块完成。
 
 ---
-
 ### 2. 报文结构与字段语义
 
 BFD 控制报文由强制部分与可选认证字段组成，可依据场景封装在 UDP（常见 UDP 4784）等不同承载中，协议版本目前为 1。
@@ -38,7 +37,6 @@ BFD 控制报文由强制部分与可选认证字段组成，可依据场景封�
 | Desired Min TX / Required Min RX / Required Min Echo RX Interval | 期望最小发送间隔、要求最小接收间隔、回声接收间隔 |
 
 ---
-
 ### 3. 会话建立与状态机
 
 #### 3.1 会话建立方式
@@ -61,7 +59,6 @@ BFD 会话有 **Down、Init、Up** 三个状态（另有管理 Down，语义上�
 | Up | Sta=Down 或检测超时 | 转 Down；管理 Down 亦立即转 Down |
 
 ---
-
 ### 4. 检测模式、检测时间与 Echo 功能
 
 #### 4.1 异步模式与查询模式
@@ -87,7 +84,6 @@ BFD 缺省发送间隔 1000 ms、接收间隔 1000 ms、本地检测倍数 3，�
 当两台直连设备中仅一端支持 BFD、另一端只支持基本网络层转发时，可在支持端创建**单臂回声 BFD 会话**：支持端主动发送 BFD Echo 报文，对端收到后在网络层直接环回，发送端据是否收到环回报文判断链路连通性。这种方式把检测负担放在单端，适用于与不支持 BFD 的第三方或老旧设备对接。
 
 ---
-
 ### 5. 联动架构与典型应用
 
 BFD 的联动体系由三层组成：**监测模块（BFD 检测）→ Track 模块 → 应用模块（静态路由、OSPF、IS-IS、BGP、VRRP、策略路由、接口备份等）**。BFD 只负责把会话状态变化上报给 Track，再由应用模块执行路径切换，因此「BFD + 上层联动」才构成完整的高可用方案。
@@ -100,35 +96,7 @@ BFD 的联动体系由三层组成：**监测模块（BFD 检测）→ Track 模
 | BGP / MPLS / 隧道 | 加速对等体或 LSP 故障感知，支撑快速重路由与保护倒换 |
 
 ---
-
-### 6. 华为 VRP 配置参考
-
-```text
-# 全局使能BFD并创建静态单跳会话
-bfd
-bfd 12 bind peer-ip 10.0.12.2 interface GigabitEthernet0/0/1
- discriminator local 10
- discriminator remote 20
- min-tx-interval 100
- min-rx-interval 100
- detect-multiplier 3
- commit
-
-# 与时间参数无关的静态路由绑定（浮动静态路由主备）
-ip route-static 4.4.4.4 32 10.0.12.2 track bfd-session 12
-ip route-static 4.4.4.4 32 10.0.13.3 preference 100
-
-# OSPF 全接口启用 BFD 联动
-ospf 1
- bfd all-interfaces enable
- bfd all-interfaces min-tx-interval 100 min-rx-interval 100 detect-multiplier 3
-```
-
-验证命令：`display bfd session all verbose`、`display ospf <pid> bfd session all`、`display bfd statistics`；关注 State、Local/Remote Discriminator、Session Detect Mode、Min Tx/Rx Interval 与 Detect Mult。
-
----
-
-### 7. 分层排障
+### 6. 分层排障
 
 | 现象 | 排查方向 |
 |---|---|

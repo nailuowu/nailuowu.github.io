@@ -1,12 +1,12 @@
 ---
-title: BGP路由协议
-pubDate: 2026-12-25
+title: BGP
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, OSPF, BGP, IS-IS, MPLS, VPLS, IPv6]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/bgp路由协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/bgp.md"
 ---
 
 ### 1. 协议定位与演进背景
@@ -33,7 +33,6 @@ BGP 通常被称为**路径矢量（Path-Vector）路由协议**：每条路由�
 大型企业不同分支或总部与分支可能分属不同 AS，通过 BGP 传递路由；企业与运营商之间也常以 EBGP 互通，使企业获得到达运营商的具体路由、运营商获知企业内网前缀。在更广的层面，BGP 还是 BGP/MPLS IP VPN、EVPN Overlay、SD-WAN 控制通道以及 SR Policy 路径下发的基础承载协议。
 
 ---
-
 ### 2. 基本概念与对等体关系
 
 #### 2.1 发言者与对等体
@@ -53,16 +52,15 @@ BGP Router ID 用于标识路由器，未显式配置时继承系统视图下的
 
 | 表项 | 命令 | 关键字段 |
 |---|---|---|
-| 对等体表 | `display bgp peer` | Peer、V（版本）、AS、MsgRcvd/MsgSent、OutQ、Up/Down、State、PrefRcv（收到的前缀数） |
-| BGP 路由表 | `display bgp routing-table` | Network、NextHop、MED、LocPrf、PrefVal、Path/Ogn；状态位 `*`（有效）、`>`（最优）、`i`（内部）、`s`（抑制）、`d`（衰减）、`S`（Stale） |
-| 路由详细信息 | `display bgp routing-table <ip> <mask>` | From、Original nexthop、Relay IP Nexthop、AS-path、Origin、MED、Local_Pref、IGP cost、not preferred for ... 等选路失败原因 |
+| 对等体表 | BGP 对等体表 | Peer、V（版本）、AS、MsgRcvd/MsgSent、OutQ、Up/Down、State、PrefRcv（收到的前缀数） |
+| BGP 路由表 | BGP 路由表 | Network、NextHop、MED、LocPrf、PrefVal、Path/Ogn；状态位 `*`（有效）、`>`（最优）、`i`（内部）、`s`（抑制）、`d`（衰减）、`S`（Stale） |
+| 路由详细信息 | 该前缀的 BGP 路由详情 | From、Original nexthop、Relay IP Nexthop、AS-path、Origin、MED、Local_Pref、IGP cost、not preferred for ... 等选路失败原因 |
 
 同一目的地若存在多条 BGP 路由，路由表会全部列出，但通常只标记一条为最优并加载到全局路由表（配置负载分担时可同时加载多条等价路由）。
 
 在华为 VRP 中，BGP 协议的缺省优先级为 255（外部与内部 BGP 路由均如此），低于直连、静态及常见 IGP；但当路由通过 BGP 传播到企业边界时，管理员常通过策略调整优先级或属性以控制选路。
 
 ---
-
 ### 3. 报文体系与字段语义
 
 #### 3.1 通用报文头
@@ -92,7 +90,6 @@ BGP 所有报文共用 19 字节报文头，封装于 TCP 段中：
 **Route-refresh 与软复位**：若双方协商支持 Route-refresh，策略变更后可用 `refresh bgp` 让对端重发指定地址族路由，在不中断 TCP 连接的前提下重新应用入方向策略；若对端不支持，可预先配置 `keep-all-routes` 保留原始路由以便本地重新计算（缺省未开启，需额外内存）。
 
 ---
-
 ### 4. 对等体状态机与建邻过程
 
 #### 4.1 六个状态
@@ -116,7 +113,6 @@ BGP 所有报文共用 19 字节报文头，封装于 TCP 段中：
 - **Established 但学不到路由**：需检查策略过滤、路由是否存在于本地 IP 路由表、下一跳是否可达、是否触发水平分割或路由反射规则。
 
 ---
-
 ### 5. 路由生成、聚合与通告原则
 
 #### 5.1 BGP 不自行发现拓扑
@@ -124,17 +120,17 @@ BGP 所有报文共用 19 字节报文头，封装于 TCP 段中：
 与 IGP 不同，BGP 本身不通过链路状态计算产生路由，而是把已存在于全局 IP 路由表中的条目注入 BGP 路由表，再通过 Update 传播给对等体。注入方式有两种：
 
 - **`network`**：精确注入，要求目的网段与掩码必须已存在于 IP 路由表中，否则注入失败；Origin 属性为 IGP（`i`），可控性最好；
-- **`import-route`**：批量重分发直连、静态、OSPF、IS-IS 等协议的路由，适合路由条目多的场景，Origin 为 Incomplete（`?`），需配合路由策略过滤以免引入过多前缀。
+- **路由引入**：批量重分发直连、静态、OSPF、IS-IS 等协议的路由，适合路由条目多的场景，Origin 为 Incomplete（`?`），需配合路由策略过滤以免引入过多前缀。
 
 #### 5.2 路由聚合
 
-手工聚合使用 `aggregate <ip> <mask>`，在本地 BGP 表中新增一条聚合路由（原明细仍在），配合 `detail-suppressed` 可只向对等体发布聚合路由而抑制明细。自动聚合由 `summary automatic` 开启，按自然网段聚合且只通告聚合结果，粒度粗、现网较少使用。聚合能减轻设备负担并隐藏明细震荡，但会丢失原明细的 AS_Path 信息，因此通常需要 `as-set` 参数把明细 AS 号以无序集合形式带入聚合路由以防环路，同时产生 `Atomic_Aggregate` 预警标记与 `Aggregator` 信息（记录执行聚合设备的 AS 号与 Router ID）。
+手工聚合使用 手动聚合，在本地 BGP 表中新增一条聚合路由（原明细仍在），配合 `detail-suppressed` 可只向对等体发布聚合路由而抑制明细。自动聚合由 `summary automatic` 开启，按自然网段聚合且只通告聚合结果，粒度粗、现网较少使用。聚合能减轻设备负担并隐藏明细震荡，但会丢失原明细的 AS_Path 信息，因此通常需要 `as-set` 参数把明细 AS 号以无序集合形式带入聚合路由以防环路，同时产生 `Atomic_Aggregate` 预警标记与 `Aggregator` 信息（记录执行聚合设备的 AS 号与 Router ID）。
 
 #### 5.3 四条路由通告原则
 
 | 原则 | 内容 | 目的与后果 |
 |---|---|---|
-| 一 | 只把自己**最优**的 BGP 路由发布给对等体 | 避免次优通告；`display bgp routing-table` 中 `>` 标记决定发送内容 |
+| 一 | 只把自己**最优**的 BGP 路由发布给对等体 | 避免次优通告；BGP 路由表 中 `>` 标记决定发送内容 |
 | 二 | 从 **EBGP** 学到的路由可发布给所有 EBGP 与 IBGP 对等体 | 实现 AS 间路由向域内扩散 |
 | 三 | 从 **IBGP** 学到的路由**不再发布给其他 IBGP 对等体**（IBGP 水平分割） | 防止 AS 内部环路；代价是要求 IBGP 全互联或部署路由反射器/联邦 |
 | 四 | **BGP 同步原则**：从 IBGP 学到的路由，除非本设备同时通过 IGP（含静态）也学到该路由，否则不得使用或通告给 EBGP 对等体 | 避免穿越 AS 内非 BGP 路由器时因无路由而丢包；现代网络通常以 IBGP 全互联或 MPLS 转发规避，同步多已关闭 |
@@ -142,7 +138,6 @@ BGP 所有报文共用 19 字节报文头，封装于 TCP 段中：
 **水平分割的成因推演**：若 R2 将路由传给 IBGP 对等体 R3，R3 又转给 R1，R1 再转回 R2，由于 AS 内部没有 AS_Path 变化用于防环，就会形成环路。禁止 IBGP 到 IBGP 的再传播是最直接的防环手段；由此带来的可达性问题则需通过全互联 IBGP 会话，或通过 RR 有控制地反射并附加防环属性来解决。
 
 ---
-
 ### 6. 路径属性分类体系
 
 路径属性随 Update 报文传递，是 BGP 策略与选路的核心数据。按「是否必须被所有实现识别」和「不识别时是否继续传递」分为四类：
@@ -157,7 +152,6 @@ BGP 所有报文共用 19 字节报文头，封装于 TCP 段中：
 这套分类决定了新特性的兼容策略：过渡属性可穿越不支持该特性的中间设备，非过渡属性则只在能识别的设备之间生效。
 
 ---
-
 ### 7. 核心路径属性详解
 
 #### 7.1 AS_Path
@@ -171,7 +165,7 @@ BGP 所有报文共用 19 字节报文头，封装于 TCP 段中：
 
 **聚合与 AS_SET**：聚合后原 AS_Path 丢失，可能产生环路；配置 `as-set` 后聚合路由携带由明细路由 AS 号组成的无序集合（以 `{ }` 表示），使沿途设备仍能检测自身 AS。AS_Path 类型还包括 AS_SEQUENCE（有序序列）、AS_SET（无序集合）以及联邦场景下的 AS_CONFED_SEQUENCE / AS_CONFED_SET。
 
-**策略修改**：通过 `apply as-path` 可以 `additive`（在前追加）、`overwrite`（替换）或清空；追加自身以外的 AS 号常人为拉长路径以降低优先级，需谨慎避免AS 号冲突引发意外丢弃。
+**策略修改**：通过 追加 AS_Path 可以 `additive`（在前追加）、`overwrite`（替换）或清空；追加自身以外的 AS 号常人为拉长路径以降低优先级，需谨慎避免AS 号冲突引发意外丢弃。
 
 #### 7.2 Origin
 
@@ -181,7 +175,7 @@ BGP 所有报文共用 19 字节报文头，封装于 TCP 段中：
 |---|---|---|---|
 | IGP | `i` | `network` 注入、聚合路由 | 最高 |
 | EGP | `e` | 由 EGP 学习（历史遗留） | 居中 |
-| Incomplete | `?` | `import-route` 引入或其他方式 | 最低 |
+| Incomplete | `?` | 路由引入 引入或其他方式 | 最低 |
 
 同目的地其他条件相同时，按 `IGP > EGP > Incomplete` 优选。
 
@@ -194,16 +188,15 @@ BGP 所有报文共用 19 字节报文头，封装于 TCP 段中：
 - 把从 EBGP 学到的路由传递给 IBGP 对等体时，**缺省保持原 Next_Hop 不变**；
 - 若收到的路由 Next_Hop 与 EBGP 对等体同处一个网段，则保持不变继续传递。
 
-典型问题：AS 边界路由器 R2 把来自 EBGP 对端 R1（下一跳 10.0.12.1）的路由传给 IBGP 对端 R3 时，若 AS 内 IGP 未发布 10.0.12.0/24 网段，R3 的下一跳迭代失败，路由即使收到也无效。解决办法是在 R2 上对该 IBGP 对等体配置 `peer <ip> next-hop-local`，把下一跳改为 R2 自身的更新源地址（该地址通常在 IGP 中可达）。
+典型问题：AS 边界路由器 R2 把来自 EBGP 对端 R1（下一跳 10.0.12.1）的路由传给 IBGP 对端 R3 时，若 AS 内 IGP 未发布 10.0.12.0/24 网段，R3 的下一跳迭代失败，路由即使收到也无效。解决办法是在 R2 上对该 IBGP 对等体配置 下一跳本地化，把下一跳改为 R2 自身的更新源地址（该地址通常在 IGP 中可达）。
 
 #### 7.4 Local_Preference
 
-公认任意属性，用于告诉**本 AS 内部**设备哪条路径是离开 AS 的首选出口。数值越大越优，缺省 100，可用 `bgp default local-preference` 修改缺省值。
+公认任意属性，用于告诉**本 AS 内部**设备哪条路径是离开 AS 的首选出口。数值越大越优，缺省 100，可用 BGP 缺省 Local_Preference 设置 修改缺省值。
 
 该属性只在 IBGP 对等体之间传递，**不会跨越 EBGP 边界**：向 EBGP 发布路由时不能携带 Local_Preference，若收到则按错误处理；对端收到路由后会在本地赋予缺省值。因此通常在 AS 边界路由器的 **Import 方向**通过策略为入方向路由设置 Local_Preference，从而影响本 AS 内部所有设备的出口选择，属于「控制出方向流量」的首选工具。
 
 ---
-
 ### 8. 扩展路径属性与策略标记
 
 #### 8.1 Community（团体属性）
@@ -219,7 +212,7 @@ RFC 1997 定义的公认团体值：
 | No_Export | 0xFFFFFF01 | 不向 AS 外发送（联邦内可传） |
 | No_Export_Subconfed | 0xFFFFFF03 | 不向 AS 外及其他子 AS 发送 |
 
-应用模式：在源 AS 为生产网、办公网路由分别标记 `100:10`、`100:20`，下游 AS 只需按 Community 值执行差异化策略，无需维护庞大前缀列表。策略中可用 `apply community ... [ additive ]` 追加标记。
+应用模式：在源 AS 为生产网、办公网路由分别标记 `100:10`、`100:20`，下游 AS 只需按 Community 值执行差异化策略，无需维护庞大前缀列表。策略中可用 设置 Community 属性 追加标记。
 
 #### 8.2 MED（多出口鉴别器）
 
@@ -228,7 +221,7 @@ RFC 1997 定义的公认团体值：
 默认行为要点：
 
 - 缺省仅比较来自**同一相邻 AS** 的路由 MED；若需跨不同相邻 AS 比较，需启用 `compare-different-as-med`；
-- 本地通过 `network` 或 `import-route` 引入的路由，MED 继承 IGP Metric（直连与静态为 0）；`default med` 只影响 `import-route` 与聚合路由；
+- 本地通过 `network` 或 路由引入 引入的路由，MED 继承 IGP Metric（直连与静态为 0）；`default med` 只影响 路由引入 与聚合路由；
 - 在 IBGP 之间传递时 MED 被保留；但把从 BGP 对等体学到的路由再传给 EBGP 对等体时缺省**不携带 MED**，即「MED 不跨 AS 传递」。
 
 #### 8.3 聚合相关属性与 Preferred-Value
@@ -238,7 +231,6 @@ RFC 1997 定义的公认团体值：
 - **Preferred-Value**（华为私有）：仅在本地有效、不向任何对等体传递，取值 0～65535，越大越优，通常通过 Import 策略为本机选路设定优先级，是华为设备上最高优先级的选路比较项。
 
 ---
-
 ### 9. BGP 路由优选完整规则
 
 当到达同一目的网段存在多条候选路由时，BGP 按严格顺序逐条比较，某一条规则分出胜负即停止，不再向下比较。华为 VRP 的优选顺序如下：
@@ -260,7 +252,7 @@ RFC 1997 定义的公认团体值：
 
 #### 9.1 规则应用中的典型推演
 
-**下一跳可达性优先于一切属性**：若 EBGP 路由进入 AS 后，边界路由器未对 IBGP 对等体使用 `next-hop-local`，且 IGP 未发布外部互联段，则内部设备收到的路由 Next_Hop 不可达，即使 Local_Preference 很高也不会被选中。排障时应先确认 `display bgp routing-table` 中该前缀是否带 `*` 有效标记。
+**下一跳可达性优先于一切属性**：若 EBGP 路由进入 AS 后，边界路由器未对 IBGP 对等体使用 下一跳本地化，且 IGP 未发布外部互联段，则内部设备收到的路由 Next_Hop 不可达，即使 Local_Preference 很高也不会被选中。排障时应先确认 BGP 路由表 中该前缀是否带 `*` 有效标记。
 
 **出口与入口的控制手段分工**：希望本 AS 用户访问外部某网段时走指定出口，应在边界路由器的入方向提高该路径的 **Local_Preference**（规则 2）；希望外部 AS 访问本 AS 某网段时走指定入口，应在向 EBGP 发布时设置较小的 **MED**（规则 6）；只影响本台设备的选路可用 **Preferred-Value**（规则 1）。
 
@@ -271,7 +263,6 @@ RFC 1997 定义的公认团体值：
 BGP 默认只优选一条路由装入转发表。配置负载分担后，满足以下条件的路由可同时加载：Preferred-Value 相同、Local_Preference 相同、同为聚合或同为非聚合、AS_Path 长度相同（默认还要求 AS_Path 完全相同，可用 `load-balancing as-path-ignore` 放宽）、Origin 类型相同、MED 相同、同为 EBGP 或同为 IBGP、AS 内 IGP Metric 相同。公网场景中 IBGP 与 EBGP 路由之间不能形成负载分担，系统按最优路由的类型决定参与分担的范围。
 
 ---
-
 ### 10. IBGP 全互联与路由反射器
 
 #### 10.1 全互联的代价与 RR 的引入
@@ -280,7 +271,7 @@ IBGP 水平分割要求 AS 内所有运行 BGP 的路由器两两建立 IBGP 会
 
 #### 10.2 角色与三条反射规则
 
-RR 场景中存在 RR、Client（客户机）、Non-Client（非客户机）三类角色；Client 本身无需感知 RR 的存在，只需在 RR 上用 `peer <ip> reflect-client` 指定。非客户机之间以及非客户机与 RR 之间仍需保持 IBGP 全互联。
+RR 场景中存在 RR、Client（客户机）、Non-Client（非客户机）三类角色；Client 本身无需感知 RR 的存在，只需在 RR 上用 指定路由反射器客户端 指定。非客户机之间以及非客户机与 RR 之间仍需保持 IBGP 全互联。
 
 | 来源 | RR 的转发动作 |
 |---|---|
@@ -306,14 +297,13 @@ RR 只反射自己使用的**最优** BGP 路由，且反射时不修改 Next_Ho
 | 分级 RR | 按网络层次部署多级 RR，顶层 RR 全互联；层次越多节省的会话数越多，但可替代路径减少、负载分担能力下降 |
 
 ---
-
 ### 11. 路由控制工具与策略逻辑
 
 #### 11.1 策略工具与匹配逻辑
 
-- **filter-policy**：在 BGP IPv4 单播地址族下，`filter-policy import` 过滤全局接收的路由（决定是否进入 BGP 路由表），`filter-policy export` 限制本地对外发布的路由；在 OSPF 中 export 用于限制引入，二者语义不同；
-- **route-policy**：由多个节点（node）构成，节点之间为「或」关系，节点内部多个 `if-match` 条件之间为「与」关系；匹配成功执行 `apply` 修改属性，后续节点不再处理；未匹配的路由按末尾隐含 deny 丢弃（需显式配置 permit node 放行其余路由）；
-- **策略方向**：`peer <ip> route-policy <name> import` 在接收时修改入方向属性，`export` 在发布时修改出方向属性。Local_Preference 通常在 Import 设置，MED 在 Export 设置。
+- **filter-policy**：在 BGP IPv4 单播地址族下，入方向路由过滤 过滤全局接收的路由（决定是否进入 BGP 路由表），出方向路由过滤 限制本地对外发布的路由；在 OSPF 中 export 用于限制引入，二者语义不同；
+- **route-policy**：由多个节点（node）构成，节点之间为「或」关系，节点内部多个 匹配条件 条件之间为「与」关系；匹配成功执行 执行语句 修改属性，后续节点不再处理；未匹配的路由按末尾隐含 deny 丢弃（需显式配置 permit node 放行其余路由）；
+- **策略方向**：对入方向路由应用策略 在接收时修改入方向属性，`export` 在发布时修改出方向属性。Local_Preference 通常在 Import 设置，MED 在 Export 设置。
 
 #### 11.2 AS_Path Filter 与正则表达式
 
@@ -327,7 +317,7 @@ AS_Path Filter 是 BGP 专有匹配工具，用正则表达式匹配 AS_Path 字
 | `^10[012349]$` | 匹配单一 AS 号 100/101/102/103/104/109 |
 | `.*` | 匹配全部路由，常作为末尾放行规则 |
 
-同一编号下多条规则为「或」关系，可直接在 `peer ... as-path-filter` 中调用，也可嵌入 route-policy 的 `if-match as-path-filter`。
+同一编号下多条规则为「或」关系，可直接在 对等体 AS_Path 过滤器 中调用，也可嵌入 route-policy 的 AS_Path 过滤器匹配条件。
 
 #### 11.3 Community Filter
 
@@ -335,10 +325,9 @@ Community 属性适合按业务类别批量控制路由。基本 Community Filte
 
 #### 11.4 ORF（出口路由过滤）
 
-当本端只希望接收部分路由、而对端又不便为每台设备维护独立出口策略时，可启用基于前缀的 ORF：接收方通过 `peer <ip> ip-prefix <name> import` 定义所需前缀，并用 `capability-advertise orf ip-prefix send` 把该过滤条件通过 Route-refresh 机制推送给对端，对端据此只发送所需路由，从源头减少 Update 报文与本机过滤开销。可用 `display bgp peer <ip> orf ip-prefix` 查看收到的 ORF 条目。
+当本端只希望接收部分路由、而对端又不便为每台设备维护独立出口策略时，可启用基于前缀的 ORF：接收方通过 对入方向路由应用前缀过滤 定义所需前缀，并用 向外声明基于前缀的 ORF 能力 把该过滤条件通过 Route-refresh 机制推送给对端，对端据此只发送所需路由，从源头减少 Update 报文与本机过滤开销。可用 相关状态与统计信息 查看收到的 ORF 条目。
 
 ---
-
 ### 12. 对等体组、安全与 4 字节 AS 号
 
 #### 12.1 对等体组（Peer Group）
@@ -351,7 +340,7 @@ BGP 面临两类主要威胁：非法设备建立邻居并注入伪造路由污�
 
 | 机制 | 原理与配置 |
 |---|---|
-| MD5 认证 | 在 TCP 层验证报文，配置简单但为单一静态口令，更换需人工干预：`peer <ip> password cipher <pwd>` |
+| MD5 认证 | 在 TCP 层验证报文，配置简单但为单一静态口令，更换需人工干预：配置对等体认证口令 |
 | Keychain 认证 | 维护随时间自动切换的密钥链，安全性与运维连续性更好，配置较复杂：`peer <ip> keychain <name>` |
 | GTSM（通用 TTL 安全） | 校验收到的 BGP 报文 IP 头 TTL 是否落在 `[255−hops+1, 255]` 范围内，丢弃范围外报文，防止远端伪造「合法」直连 BGP 报文攻击控制面；直连邻居配置 `valid-ttl-hops 1`，可配合 `gtsm default-action drop` 设置默认丢弃 |
 
@@ -362,7 +351,6 @@ BGP 面临两类主要威胁：非法设备建立邻居并注入伪造路由污�
 早期 AS 号为 2 字节（1～65535），耗尽后扩展到 4 字节（支持点分十进制格式如 `1.1` 表示 65537）。为兼容旧设备，协议定义 Open 能力码 `0x41` 声明 4 字节能力，并定义 `AS_TRANS = 23456` 作为过渡占位值，以及两个可选过渡属性 `AS4_Path` 与 `AS4_Aggregator`：New Speaker 与 Old Speaker 互通时，在 AS_Path 中使用 23456 占位，同时用 AS4_Path 透明携带真实 4 字节 AS 号，Old Speaker 不识别也可继续传递。调整 4 字节 AS 号显示格式会影响 AS_Path 正则表达式与扩展团体过滤器的匹配结果，需谨慎评估。
 
 ---
-
 ### 13. MP-BGP 与 BGP4+
 
 #### 13.1 多协议扩展的动因
@@ -376,10 +364,9 @@ AFI 标识网络层协议（如 IPv4=1、IPv6=2、L2VPN=25），SAFI 标识后�
 
 #### 13.2 BGP4+
 
-MP-BGP 对 IPv6 单播的支持称为 **BGP4+**。它为 IPv6 建立独立拓扑与路由表，与 IPv4 单播路由相互隔离；双栈部署时需在 IPv4 单播与 IPv6 单播地址族下分别激活对等体并发布路由。接口级配置包括 `isis ipv6 enable` 之外的 BGP 侧 `peer <ip> enable` 与 `network <ipv6-prefix>`（在 `ipv6-family unicast` 视图下）。验证命令为 `display bgp ipv6 peer`、`display bgp ipv6 routing-table` 等，可分别查看 IPv6 对等体与 NLRI 属性。
+MP-BGP 对 IPv6 单播的支持称为 **BGP4+**。它为 IPv6 建立独立拓扑与路由表，与 IPv4 单播路由相互隔离；双栈部署时需在 IPv4 单播与 IPv6 单播地址族下分别激活对等体并发布路由。接口级配置包括 在接口上使能 IS-IS IPv6 之外的 BGP 侧 `peer <ip> enable` 与 `network <ipv6-prefix>`（在 `ipv6-family unicast` 视图下）。验证命令为 相关状态与统计信息、BGP4+ 路由表 等，可分别查看 IPv6 对等体与 NLRI 属性。
 
 ---
-
 ### 14. BGP EVPN：Overlay 控制平面
 
 #### 14.1 诞生背景与转控分离
@@ -405,12 +392,11 @@ EVPN NLRI 携带于 MP_REACH_NLRI/MP_UNREACH_NLRI 中，固定 **AFI = 25（L2VP
 - **SD-WAN**：RR 与 CPE 之间部署 BGP EVPN，在控制面传播站点 Overlay VPN 路由、下一跳 TNP 及 IPSec 密钥信息，数据面采用 IPSec VPN 构建安全通道；控制通道常基于 DTLS 之上的 BGP 会话。
 
 ---
-
 ### 15. BGP-LS 与 SR Policy 扩展
 
 #### 15.1 BGP-LS：拓扑信息上送控制器
 
-BGP-LS（BGP Link State）在 BGP 基础上扩展链路状态 NLRI，把网络拓扑、节点、链路、前缀以及带宽、时延、SR 标签等信息汇总后统一上送控制器，用于路径计算与状态呈现。它汇总的数据源包括各 AS 的 IGP 信息、TWAMP 时延测量、TE 带宽信息与 SR 信息，使控制器无需逐一对接多种 southbound 协议即可获得全局视图。
+BGP-LS（BGP Link State）在 BGP 基础上扩展链路状态 NLRI，把网络拓扑、节点、链路、前缀以及带宽、时延、SR 标签等信息汇总后统一上送控制器，用于路径计算与状态呈现。它汇总的数据源包括各 AS 的 IGP 信息、TWAMP 时延测量、TE 带宽信息与 SR 信息，使控制器无需逐一对接多种 南向 协议即可获得全局视图。
 
 #### 15.2 BGP SR Policy：控制器下发路径
 
@@ -419,63 +405,7 @@ BGP-LS（BGP Link State）在 BGP 基础上扩展链路状态 NLRI，把网络�
 与 PCEP（各厂家隧道模型不统一、交互更复杂）和 NETCONF/YANG（本质是配置下发、性能相对较差）相比，BGP 扩展方案在互通性与控制器集成上更具优势，成为大型企业承载网推荐的 SR Policy 下发方式。
 
 ---
-
-### 16. 华为 VRP 配置参考
-
-```text
-# 基础建邻（IBGP 使用 Loopback 更新源，EBGP 使用直连接口）
-[Huawei] bgp 100
-[Huawei-bgp] router-id 10.0.1.1
-[Huawei-bgp] peer 10.0.3.3 as-number 100
-[Huawei-bgp] peer 10.0.3.3 connect-interface LoopBack1
-[Huawei-bgp] peer 10.0.34.4 as-number 200
-[Huawei-bgp] ipv4-family unicast
-[Huawei-bgp-af-ipv4] network 10.1.0.0 255.255.255.0
-[Huawei-bgp-af-ipv4] import-route ospf 1 route-policy IMPORT
-[Huawei-bgp-af-ipv4] aggregate 10.1.0.0 255.255.252.0 detail-suppressed as-set
-[Huawei-bgp-af-ipv4] peer 10.0.3.3 next-hop-local
-
-# 路由反射器
-[Huawei-bgp] peer 10.0.3.3 reflect-client
-[Huawei-bgp] reflector cluster-id 10.0.2.2
-
-# 路由策略与过滤器
-[Huawei] ip ip-prefix LOCAL_PREF index 10 permit 10.0.45.0 24
-[Huawei] route-policy LOCAL permit node 10
-[Huawei-route-policy] if-match ip-prefix LOCAL_PREF
-[Huawei-route-policy] apply local-preference 200
-[Huawei] route-policy LOCAL permit node 20
-[Huawei] ip as-path-filter 1 deny _101$
-[Huawei] ip as-path-filter 1 permit .*
-[Huawei] ip community-filter 1 permit 100:1
-[Huawei-bgp] peer 10.0.34.4 route-policy LOCAL import
-
-# ORF、对等体组与安全
-[Huawei-bgp] peer 10.0.12.1 ip-prefix 1 import
-[Huawei-bgp] peer 10.0.12.1 capability-advertise orf ip-prefix send
-[Huawei-bgp] group in internal
-[Huawei-bgp] peer 10.0.2.2 group in
-[Huawei-bgp] peer 10.0.2.2 password cipher Huawei
-[Huawei-bgp] peer 10.0.2.2 valid-ttl-hops 1
-[Huawei] gtsm default-action drop
-
-# IPv6 双栈与验证
-[Huawei-bgp] ipv6-family unicast
-[Huawei-bgp-af-ipv6] peer 2001:db8:12::2 as-number 200
-[Huawei-bgp-af-ipv6] network 2001:db8:1:: 48
-display bgp peer
-display bgp routing-table
-display bgp routing-table 10.0.45.0 24
-display bgp peer 10.0.3.3 verbose
-display bgp group in
-display bgp ipv6 routing-table
-display ip as-path-filter 1
-display bgp routing-table regular-expression _101$
-```
-
----
-
-### 17. 分层排障与典型故障
+### 16. 分层排障与典型故障
 
 推荐按「TCP 可达性 → 对等体状态 → 路由表有效性 → 选路属性 → 策略与反射」逐层排查。
 
@@ -485,8 +415,8 @@ display bgp routing-table regular-expression _101$
 | Connect / Active 反复 | 对端未运行 BGP、TCP 179 被阻断、GTSM TTL 范围不匹配、认证失败 |
 | OpenSent / OpenConfirm 失败 | AS 号不匹配、Hold Time 或版本不兼容、Router ID 冲突、能力协商失败，结合 Notification 错误码定位 |
 | Established 但无路由 | 本地 IP 路由表无对应前缀、network 掩码不匹配、import 策略过滤、EBGP 路由未发布或被水平分割限制、上下游未发布 Loopback |
-| 路由存在但无效（无 `*`） | **Next_Hop 迭代不可达**，常因向 IBGP 传递时未配置 `next-hop-local` 或 IGP 未发布外部互联段 |
-| 有效但非最优（无 `>`） | 按第 9 章优选规则逐条比对，用 `display bgp routing-table <prefix>` 查看 `not preferred for ...` 提示 |
+| 路由存在但无效（无 `*`） | **Next_Hop 迭代不可达**，常因向 IBGP 传递时未配置 下一跳本地化 或 IGP 未发布外部互联段 |
+| 有效但非最优（无 `>`） | 按第 9 章优选规则逐条比对，用 该前缀的 BGP 路由详情 查看 `not preferred for ...` 提示 |
 | IBGP 路由传播不全 | 未全互联且未配置 RR，或 RR 的 Client/Non-Client 关系与 Cluster_ID 规划不当 |
 | 策略不生效 | route-policy 末尾隐含 deny 未放行、节点「或」与条件「与」理解偏差、策略应用方向（import/export）错误、Community 或 AS_Path 正则不匹配 |
 | 邻居频繁 Down | Hold Time 超时、链路抖动、CPU 过载、报文过大或攻击流量 |

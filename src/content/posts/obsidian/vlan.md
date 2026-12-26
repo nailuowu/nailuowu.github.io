@@ -1,12 +1,12 @@
 ---
-title: VLAN协议
-pubDate: 2026-12-25
+title: VLAN
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, VLAN, MSTP, Eth-Trunk, VRRP]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/vlan协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/vlan.md"
 ---
 
 ### 1. 产生背景与协议定位
@@ -29,7 +29,6 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个物理 LAN 在逻
 一个 VLAN 通常对应一个逻辑子网：同 VLAN 同网段的主机之间直接二层通信，不同 VLAN 之间必须借助路由器、三层交换机或防火墙完成三层通信。
 
 ---
-
 ### 2. IEEE 802.1Q 帧格式与标签语义
 
 交换机要跨设备区分不同 VLAN 的帧，必须在帧中加入显式标识。**IEEE 802.1Q（Dot1q）** 规定在以太网帧的「目的 MAC + 源 MAC」之后、「Length/Type」之前插入 **4 字节 VLAN Tag**：
@@ -44,7 +43,6 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个物理 LAN 在逻
 带 Tag 的帧称为 **Tagged 帧**，未带 Tag 的原始帧称为 **Untagged 帧**。普通终端网卡通常只收发 Untagged 帧，无法识别 Tagged 帧；而华为交换机为提高内部处理效率，**交换机内部流转的帧一律携带 Tag**，只在出接口按规则决定是否剥离。
 
 ---
-
 ### 3. PVID 与 VLAN 划分方式
 
 #### 3.1 缺省 VLAN（PVID）
@@ -64,7 +62,6 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个物理 LAN 在逻
 在 Access 与 Trunk 接口上，只有基于 MAC 划分的 VLAN 与 PVID 相同时才能使用 MAC VLAN 功能，因此**基于 MAC 地址划分 VLAN 推荐在 Hybrid 接口上部署**。
 
 ---
-
 ### 4. 三类二层接口及收发规则
 
 #### 4.1 Access 接口
@@ -106,7 +103,6 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个物理 LAN 在逻
 | 可加入 VLAN 数 | 1 | 多个 | 多个 |
 
 ---
-
 ### 5. 跨交换机转发全流程推演
 
 典型组网：SW1、SW2 通过 Trunk 互联（PVID=1，允许 VLAN 10/20），两端 Access 口分别接 VLAN 10 与 VLAN 20 主机。VLAN 10 的 PC1 向 SW2 侧同 VLAN 的 PC4 发送数据：
@@ -119,7 +115,6 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个物理 LAN 在逻
 若 PC1 发往 VLAN 20 的主机，则在 SW1 内部即因 VLAN 隔离无法在二层到达，必须交由三层网关转发。
 
 ---
-
 ### 6. Hybrid 灵活组网推演
 
 需求：VLAN 10 与 VLAN 20 的不同部门用户**不能互访**，但都要访问 VLAN 100 的共享服务器，且服务器与用户终端网卡均只收发 Untagged 帧。
@@ -131,13 +126,12 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个物理 LAN 在逻
 由此，用户之间虽同处二层却因 VLAN 不同无法直接通信，而经 VLAN 100 网关或代理即可访问共享服务器，无需为每个部门单独布线或增加三层接口。
 
 ---
-
 ### 7. VLAN 间通信的三种实现
 
 | 方案 | 机制 | 优缺点 |
 |---|---|---|
 | 路由器物理接口 | 每个 VLAN 占用一个路由器物理三层接口，交换机上联口设 Access；路由器接口作该 VLAN 网关 | 路由器三层接口不处理 Tag，配置直观；但一个 VLAN 消耗一个物理口，**扩展性极差** |
-| 路由器子接口（单臂路由） | 一个物理口上创建多个逻辑子接口，对接交换机 Trunk；子接口通过 `dot1q termination vid` 终结指定 VLAN 的 Tag，接收时剥 Tag 做三层转发、发送时加回 Tag | 节省物理接口；需配置 `arp broadcast enable` 使子接口能处理 ARP 广播；单物理链路可能成为带宽瓶颈 |
+| 路由器子接口（单臂路由） | 一个物理口上创建多个逻辑子接口，对接交换机 Trunk；子接口通过 `dot1q termination vid` 终结指定 VLAN 的 Tag，接收时剥 Tag 做三层转发、发送时加回 Tag | 节省物理接口；需配置 使能 ARP 广播 使子接口能处理 ARP 广播；单物理链路可能成为带宽瓶颈 |
 | 三层交换机 VLANIF | 为每个 VLAN 创建编号相同的三层逻辑接口 VLANIF（如 VLAN 10 对应 VLANIF 10），配置网关 IP；VLANIF 支持 Tag 剥离与添加 | 交换与路由由同一设备内部完成，转发效率高、扩展性好，是园区网主流方案 |
 
 **VLANIF 三层转发五步推演**（PC1 位于 VLAN 10，PC2 位于 VLAN 20，网关分别为 VLANIF10/20）：
@@ -149,7 +143,6 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个物理 LAN 在逻
 5. 交换模块查 MAC 表确定出接口及 Tag 规则，经 Access 口剥离 Tag 发出，源 MAC 为 VLANIF 接口 MAC、目的 MAC 为 PC2 MAC。
 
 ---
-
 ### 8. VLAN 规划与无线 VLAN Pool
 
 #### 8.1 规划原则
@@ -168,7 +161,6 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个物理 LAN 在逻
 | HASH 分配 `hash` | 依据 STA MAC 地址哈希选择 VLAN | 用户多次上线通常获得固定 VLAN 与 IP | 各 VLAN 用户数可能不均衡 |
 
 ---
-
 ### 9. 与其他技术的协同
 
 | 协同技术 | 关系 |
@@ -180,62 +172,13 @@ VLAN（Virtual Local Area Network，虚拟局域网）把一个物理 LAN 在逻
 | ACL / QoS | 802.1Q 的 PRI 字段为二层 QoS 提供优先级依据；ACL 可按 VLAN 与业务流实施过滤 |
 
 ---
-
-### 10. 华为 VRP 配置速查
-
-```text
-# 创建VLAN与Access/Trunk接口
-vlan batch 10 20 100
-interface GigabitEthernet0/0/1
- port link-type access
- port default vlan 10
-interface GigabitEthernet0/0/3
- port link-type trunk
- port trunk pvid vlan 1
- port trunk allow-pass vlan 10 20
-
-# Hybrid接口（不同部门隔离、共享VLAN 100服务器）
-interface GigabitEthernet0/0/1
- port link-type hybrid
- port hybrid pvid vlan 10
- port hybrid untagged vlan 10 100
-interface GigabitEthernet0/0/3
- port link-type hybrid
- port hybrid tagged vlan 10 20 100
-
-# 基于MAC划分VLAN（推荐Hybrid接口）
-vlan 10
- mac-vlan mac-address 001e-10dd-dd01
-interface GigabitEthernet0/0/2
- mac-vlan enable
-
-# 单臂路由子接口
-interface GigabitEthernet0/0/1.10
- dot1q termination vid 10
- ip address 192.168.10.254 24
- arp broadcast enable
-
-# 三层交换机VLANIF
-interface Vlanif 10
- ip address 192.168.10.254 24
-
-# 无线VLAN Pool
-vlan pool Pool1
- vlan 10 20 30
- assignment hash
-```
-
-验证命令：`display vlan`、`display port vlan`、`display mac-vlan`、`display interface Vlanif`、`display current-configuration interface <port>`。
-
----
-
-### 11. 分层排障与典型故障
+### 10. 分层排障与典型故障
 
 | 现象 | 排查方向 |
 |---|---|
 | 同 VLAN 主机不通 | 接口 Access PVID 或 VLAN 成员关系不一致；Trunk 允许列表未包含该 VLAN；终端网关或掩码错误 |
 | 跨交换机同 VLAN 不通 | Trunk 两端 `allow-pass` 列表不对称；两端 Trunk PVID 不一致导致 Untagged 帧归属不同 VLAN；中间链路未允许 VLAN 1 却用 VLAN 1 作管理 |
-| 不同 VLAN 完全不通 | 未配置三层网关（子接口/VLANIF）或网关 IP 错误；路由器子接口未配置 `dot1q termination vid` 或未 `arp broadcast enable` |
+| 不同 VLAN 完全不通 | 未配置三层网关（子接口/VLANIF）或网关 IP 错误；路由器子接口未配置 `dot1q termination vid` 或未 使能 ARP 广播 |
 | 误出现跨 VLAN 通信 | 接口被错误设为 Hybrid 并把多个 VLAN 加入 Untagged 列表；Trunk PVID 被配置为业务 VLAN 导致标签被剥离 |
 | 终端收到 Tagged 帧通信异常 | 对端接口发送规则配置错误（Access 发出必剥 Tag；Trunk 仅 PVID 剥 Tag；Hybrid 按 Untagged 列表剥 Tag） |
 | 与第三方设备对接不通 | TPID 非 `0x8100` 时需两端统一；对端使用非 802.1Q 封装需核对协议 |

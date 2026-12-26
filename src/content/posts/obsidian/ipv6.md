@@ -1,12 +1,12 @@
 ---
-title: IPv6协议
-pubDate: 2026-12-25
+title: IPv6
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, OSPF, BGP, IS-IS, VLAN, MPLS, LDP]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/ipv6协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/ipv6.md"
 ---
 
 ### 1. 协议定位与演进背景
@@ -36,7 +36,6 @@ IPv6（Internet Protocol Version 6，亦称 IPng）由 IETF 设计为 IPv4 的�
 企业获取 IPv6 前缀通常有两条路径：一是向本地 ISP 申请，例如亚太地区常以 /32 为基础分配单元，ISP 向内部分配 /48、/56 等前缀，企业通常可获 /48；二是直接向 RIR 申请（在中国大型企业可向 CNNIC 申请），此类前缀需要企业自行在互联网上通告路由并另行购买接入服务，且对申请主体有 ISP 身份、会员资格、地址使用计划等条件约束。运营商或企业拿到前缀后再按区域、业务、网络类型逐级细分，形成层次化编址体系。
 
 ---
-
 ### 2. 地址表示方法与结构
 
 #### 2.1 三种书写格式
@@ -62,7 +61,6 @@ IPv6 地址长 128 bit，按 16 bit 一段划分为 8 段，段间以冒号分�
 - **手工指定**：由管理员显式配置，适合服务器、网络设备等需要固定地址或便于策略管控的场景。
 
 ---
-
 ### 3. IPv6 地址类型体系
 
 IPv6 将地址划分为单播、组播、任播三类，**不再定义广播地址**；广播所承担的功能由组播（如 `FF02::1` 所有节点、`FF02::2` 所有路由器）与被请求节点组播取代。同一接口同时拥有多个 IPv6 地址是常态，典型包括链路本地地址、全球单播地址、环回地址以及由各单播地址派生出的被请求节点组播组。
@@ -92,7 +90,6 @@ IPv6 组播地址由 8 bit 固定前缀 `11111111`、4 bit Flags、4 bit Scope�
 任播地址在表达形式上与单播完全一致，区别体现在路由与转发行为：多个位于不同节点的接口通告同一地址，发送方发出的报文由路由系统送达代价最小或拓扑最近的那个接口。它天然适合提供冗余与就近服务，例如多台服务器共用同一任播地址对外提供 DNS 或 Web 服务，任一节点故障时路由自动收敛到其余节点，用户无需更换目的地址；跨地域分散部署也可让各地用户就近接入，降低时延。任播地址不能作为 IPv6 报文的源地址使用。
 
 ---
-
 ### 4. IPv4/IPv6 对照与地址规划
 
 #### 4.1 地址体系对照
@@ -125,7 +122,6 @@ IPv6 组播地址由 8 bit 固定前缀 `11111111`、4 bit Flags、4 bit Scope�
 在数据中心场景中，地址一般进一步划分为网络地址（设备互联、Loopback、带外管理，手工或控制器下发）、平台地址（服务器、存储等业务平台，通常 DHCPv6 分配）与用户地址（租户终端）三大独立空间。规划层次上可先按地域/Region 划分再按业务类型细分，有利于按地区路由汇聚与独立运维；若先按业务类型再按地域划分，虽便于基于业务部署安全过滤，却不利于区域聚合与运维，一般推荐前者。
 
 ---
-
 ### 5. IPv6 报文结构
 
 #### 5.1 固定基本报头
@@ -166,7 +162,6 @@ IPv4 把安全、时间戳、记录路由等选项塞入可变长报头，中间
 - **流标签**：为 QoS 提供比五元组更稳定的流标识，提升分类效率。
 
 ---
-
 ### 6. ICMPv6 与路径 MTU 发现
 
 #### 6.1 协议定位与报文分类
@@ -181,7 +176,7 @@ ICMPv6 是 IPv6 的基础辅助协议，在 IPv6 基本报头中由 `Next Header
 | 2 | 0 | 报文过长（Packet Too Big） | 携带可承受的 MTU 值，是 PMTUD 的核心报文 |
 | 3 | 0 / 1 | 超时 | 跳数限制归零 / 分片重组超时 |
 | 4 | 0～2 | 参数错误 | 报头字段错误、无法识别的下一报头、无法识别的 IPv6 选项 |
-| 128 / 129 | 0 | Echo Request / Echo Reply | 支撑 `ping ipv6` 连通性测试 |
+| 128 / 129 | 0 | Echo Request / Echo Reply | 支撑 IPv6 连通性测试 连通性测试 |
 | 130～132、143 | — | MLD 查询/报告/离开、MLDv2 报告 | 组播成员管理 |
 | 133～137 | — | RS / RA / NS / NA / Redirect | NDP 的五类核心报文 |
 
@@ -190,7 +185,6 @@ ICMPv6 是 IPv6 的基础辅助协议，在 IPv6 基本报头中由 `Next Header
 由于中间路由器不分片，源节点必须事先知晓整条路径的最小 MTU（PMTU）。假设 PC1 出接口 MTU 为 1500，路径上 R1 出接口为 1400，R2 出接口为 1300：PC1 先以 1500 字节发送，R1 因无法转发而丢弃该包并回送 ICMPv6 Type=2、携带 MTU=1400 的报文；PC1 将发送尺寸降至 1400；到达 R2 时再次触发 Type=2 并携带 MTU=1300；PC1 最终以 1300 发送，后续报文不再被丢弃。该机制通过「逐跳反馈、源端收敛」避免了中间分片，也要求网络不得无端过滤 ICMPv6 Type=2，否则会出现大包黑洞、小包正常的诡异故障。
 
 ---
-
 ### 7. NDP 邻居发现协议
 
 #### 7.1 功能范围与报文分工
@@ -211,7 +205,7 @@ NDP（Neighbor Discovery Protocol）构建在 ICMPv6 之上（RFC 4861 取代早
 
 #### 7.3 地址解析与状态迁移
 
-IPv6 以 NS/NA 组播交互取代 ARP 广播。当 PC1 需要向 PC2 发送报文却不知其链路层地址时，PC1 以 PC2 地址对应的被请求节点组播地址为目的发送 NS，并在「源链路层地址选项」中携带自身 MAC；PC2 因加入该组而接收报文，据 NS 的源地址与源链路层地址选项更新邻居缓存，再以单播 NA 应答，在「目标链路层地址选项」中给出自己的 MAC；PC1 据此建立邻居缓存表项，`display ipv6 neighbors` 可查看该表。
+IPv6 以 NS/NA 组播交互取代 ARP 广播。当 PC1 需要向 PC2 发送报文却不知其链路层地址时，PC1 以 PC2 地址对应的被请求节点组播地址为目的发送 NS，并在「源链路层地址选项」中携带自身 MAC；PC2 因加入该组而接收报文，据 NS 的源地址与源链路层地址选项更新邻居缓存，再以单播 NA 应答，在「目标链路层地址选项」中给出自己的 MAC；PC1 据此建立邻居缓存表项，IPv6 邻居表 可查看该表。
 
 邻居表项在五种状态间迁移，形成比 ARP 更细的可达性管理：
 
@@ -234,7 +228,6 @@ IPv6 以 NS/NA 组播交互取代 ARP 广播。当 PC1 需要向 PC2 发送报�
 当网关发现主机发往某目的地的报文应由同链路上的另一台更优网关转发时，向主机发送 ICMPv6 重定向报文（Type=137），告知更优下一跳。主机据此更新目的缓存并改写后续报文的下一跳，使流量绕过次优网关。该机制与 IPv4 重定向语义类似，但在 IPv6 中与 NDP 邻居缓存紧密结合。
 
 ---
-
 ### 8. 无状态地址自动配置（SLAAC）
 
 #### 8.1 六步配置流程
@@ -265,7 +258,6 @@ RA 报文中的 **M 位（Managed Address Configuration）** 与 **O 位（Other
 华为路由器接口缺省抑制 RA 发送，若需要终端做 SLAAC，必须在接口下执行 `undo ipv6 nd ra halt`。SLAAC 只提供 64 位前缀，路由器不记录终端地址与在线状态，部署简单但缺乏地址审计与管控能力，且无法下发 DNS 等附加参数（需配合 O 位与 DHCPv6），较适合物联网等海量、轻管理终端场景。
 
 ---
-
 ### 9. DHCPv6 有状态配置
 
 #### 9.1 角色与三种服务模式
@@ -314,7 +306,6 @@ DHCPv6 PD 解决的是层次化编址问题：下级路由器无需手工指定�
 实际网络中还可按 M/O 位把两者组合：SLAAC 生成地址、DHCPv6 无状态下发 DNS，兼顾便捷性与可管理性。
 
 ---
-
 ### 10. 单播地址业务流程与路由转发
 
 #### 10.1 接口启用地址的完整链路
@@ -325,12 +316,11 @@ DHCPv6 PD 解决的是层次化编址问题：下级路由器无需手工指定�
 
 #### 10.2 静态路由与转发特点
 
-IPv6 静态路由的语法与 IPv4 类似，只是目的与下一跳改用 IPv6 地址。指定方式需结合出接口类型：点到点接口通常只指定出接口，广播型接口（如以太网）应指定下一跳地址；同一目的配置多条静态路由时，优先级相同形成负载分担，优先级不同形成主备。华为设备 IPv6 静态路由缺省优先级为 60，可通过 `preference` 调整，也可用 `permanent` 使其永久发布、`inherit-cost` 继承迭代路由开销。
+IPv6 静态路由的语法与 IPv4 类似，只是目的与下一跳改用 IPv6 地址。指定方式需结合出接口类型：点到点接口通常只指定出接口，广播型接口（如以太网）应指定下一跳地址；同一目的配置多条静态路由时，优先级相同形成负载分担，优先级不同形成主备。华为设备 IPv6 静态路由缺省优先级为 60，可通过 `preference` 调整，也可用 `permanent` 使其永久发布、继承迭代开销 继承迭代路由开销。
 
 在多路访问链路上，路由器之间的 IPv6 下一跳通常采用对方的**链路本地地址**，而路由前缀本身是全球单播地址。这一特性与 OSPFv3 使用 LLA 作为协议报文源地址的设计一脉相承，也意味着在排查 IPv6 路由时，看到路由表下一跳为 `FE80::...` 属于正常现象，但必须结合出接口才能唯一确定邻居。
 
 ---
-
 ### 11. OSPFv3：面向 IPv6 的 IGP 演进
 
 #### 11.1 继承与重构
@@ -367,7 +357,6 @@ LSA 头部的 `LS Type` 高 3 位承载通用属性：**U 位**规定不识别�
 拓扑计算只看不含地址的 Router/Network LSA，地址前缀则作为叶子由 Link-LSA 与 Intra-Area-Prefix-LSA 挂载，实现了拓扑与编址的分离：前缀重编址无需重新计算拓扑树，链路本地地址信息也仅在本链路传播。
 
 ---
-
 ### 12. IS-IS for IPv6 与多拓扑
 
 #### 12.1 协议扩展而非新协议
@@ -382,10 +371,9 @@ IS-IS 通过 TLV 结构天然具备扩展性，支持 IPv6 并非另起炉灶，
 
 缺省情况下，IS-IS 把 IPv4 与 IPv6 混合拓扑视为一棵集成拓扑，为两者算出相同的最短路径树。当网络中存在仅支持 IPv4 的路由器或链路时，双栈节点仍可能把 IPv6 报文导向不支持 IPv6 的设备，造成丢包；也不便于让 IPv4 与 IPv6 业务分别走不同路径，或借助 IPv4 网络连通 IPv6 孤岛。
 
-多拓扑特性通过 **TLV 229（多拓扑 TLV）** 在 IIH 与 LSP 0 分片中传播接口所属拓扑，其中 `MT ID = 0` 对应标准 IPv4 拓扑，`MT ID = 2` 预留给 IPv6 拓扑。节点按拓扑分别建立邻接关系并各自运行 SPF，实现逻辑拓扑隔离与独立度量规划。华为 VRP 用 `ipv6 enable topology ipv6` 启用独立 IPv6 拓扑，用 `topology standard` 启用集成拓扑（缺省），并要求全网拓扑模式一致。
+多拓扑特性通过 **TLV 229（多拓扑 TLV）** 在 IIH 与 LSP 0 分片中传播接口所属拓扑，其中 `MT ID = 0` 对应标准 IPv4 拓扑，`MT ID = 2` 预留给 IPv6 拓扑。节点按拓扑分别建立邻接关系并各自运行 SPF，实现逻辑拓扑隔离与独立度量规划。华为 VRP 用 使能独立 IPv6 拓扑 启用独立 IPv6 拓扑，用 `topology standard` 启用集成拓扑（缺省），并要求全网拓扑模式一致。
 
 ---
-
 ### 13. BGP4+：MP-BGP 的 IPv6 地址族
 
 #### 13.1 地址族与路径属性扩展
@@ -401,10 +389,9 @@ BGP4+ 在 Update 报文中引入两个关键属性：
 
 #### 13.2 配置与验证要点
 
-BGP4+ 需先在 BGP 视图下建立对等体（可用 IPv6 地址建邻，也可沿用 IPv4 地址建邻再在 IPv6 地址族中激活），然后进入 `ipv6-family unicast` 视图通过 `peer <addr> enable` 激活 IPv6 路由交换能力，并用 `network` 或 `import-route` 发布 IPv6 前缀。验证命令包括 `display bgp ipv6 peer`、`display bgp ipv6 routing-table` 与 `display bgp ipv6 routing-table <prefix>`；抓包可见 Update 中携带的 MP_REACH_NLRI 属性及其下一跳与前缀。与 IPv4 一样，向 IBGP 对等体传递 EBGP 学来的路由时仍需注意下一跳可达性问题。
+BGP4+ 需先在 BGP 视图下建立对等体（可用 IPv6 地址建邻，也可沿用 IPv4 地址建邻再在 IPv6 地址族中激活），然后进入 `ipv6-family unicast` 视图通过 在地址族下激活对等体 激活 IPv6 路由交换能力，并用 `network` 或 路由引入 发布 IPv6 前缀。验证命令包括 相关状态与统计信息、BGP4+ 路由表 与 相关状态与统计信息；抓包可见 Update 中携带的 MP_REACH_NLRI 属性及其下一跳与前缀。与 IPv4 一样，向 IBGP 对等体传递 EBGP 学来的路由时仍需注意下一跳可达性问题。
 
 ---
-
 ### 14. 过渡技术总览：双栈与隧道
 
 #### 14.1 三类过渡思路
@@ -429,7 +416,6 @@ IPv4 与 IPv6 不兼容，而现网存量巨大，迁移必然是渐进过程。
 演进后期出现「IPv6 骨干 + 零星 IPv4 孤岛」格局时，可在双栈边界间手工建立 IPv4 over IPv6 隧道：边界收到 IPv4 报文后添加 IPv6 报头（Version=6、Next Header=4、源/目的为两端 IPv6 地址），沿 IPv6 网络转发至对端解封装。除两个边界节点外，中间设备与主机均感知不到隧道存在。
 
 ---
-
 ### 15. 6PE 与 6VPE：借助 MPLS 骨干承载 IPv6
 
 #### 15.1 6PE 的设计与转发
@@ -445,7 +431,6 @@ IPv4 与 IPv6 不兼容，而现网存量巨大，迁移必然是渐进过程。
 6PE 本质上把所有接入的 IPv6 业务放入同一张公网路由表，无法提供逻辑隔离。若需为不同租户提供 IPv6 VPN，则采用 6VPE（基于 BGP/MPLS IPv6 VPN 扩展）：在 IPv4 MPLS 骨干上建立 VPNv6 地址族，PE 上配置 IPv6 地址族的 VPN 实例并规划 RD 与 VPN Target，PE-CE 之间可选用 BGP4+、静态 IPv6 路由、OSPFv3 或 IS-IS for IPv6 交换私网路由。数据面沿双层标签（外层公网隧道标签 + 内层 VPNv6 私网标签）转发，实现与 IPv4 L3VPN 对等的多租户隔离能力。
 
 ---
-
 ### 16. NAT64、DNS64 与 IVI 转换
 
 #### 16.1 NAT64 前缀与转换模式
@@ -467,95 +452,20 @@ NAT64 设备依据 IPv6 报文目的地址中是否包含预设的 NAT64 前缀�
 此外，**IVI** 采用基于 SIIT 的无状态 IP/ICMP 转换，通过特定 IVI6/IVI4 地址格式内嵌 IPv4 地址，支持双向发起通信，但因地址格式特殊，主机无法通过 SLAAC 自动获取 IVI6 地址，需静态配置或借助 DHCPv6 选项获得地址、网关与 DNS；**NAT66** 则用于 IPv6 到 IPv6 的地址转换，常见于多 ISP 出口场景下的源地址转换。
 
 ---
-
-### 17. 华为 VRP 配置参考
-
-#### 17.1 基础使能与地址配置
-
-```text
-ipv6                                              # 全局使能IPv6报文转发
-interface GigabitEthernet0/0/0
- ipv6 enable                                      # 接口使能IPv6
- ipv6 address auto link-local                     # 自动生成链路本地地址
- ipv6 address 2001:DB8:12::1/64                   # 手工配置全球单播地址
- ipv6 address auto global                         # 通过SLAAC自动获取全球单播地址
- ipv6 address auto dhcp                           # 通过DHCPv6自动获取
- undo ipv6 nd ra halt                             # 使能接口发布RA（缺省抑制）
- ipv6 nd ra max-interval 600
- ipv6 nd ra min-interval 200
- ipv6 nd autoconfig managed-address-flag          # 置M位，通告有状态配置
- ipv6 nd autoconfig other-flag                    # 置O位，通告其他参数
-```
-
-#### 17.2 DHCPv6 服务端与中继
-
-```text
-dhcp enable
-dhcpv6 pool pool1
- address prefix 2001:DB8:13::/64
- excluded-address 2001:DB8:13::1
-interface GigabitEthernet0/0/0
- dhcpv6 server pool1
-# 跨网段时在中继接口下：dhcpv6 relay destination <server-ipv6>
-```
-
-#### 17.3 静态路由、OSPFv3、IS-IS(IPv6)、BGP4+
-
-```text
-ipv6 route-static 2001:DB8:2:: 64 2001:DB8:12::2 preference 60
-
-ospfv3 1
- router-id 10.1.1.1                               # 必须手工指定
-interface GigabitEthernet0/0/0
- ospfv3 1 area 0 [ instance 0 ]
-
-isis 1
- ipv6 enable topology ipv6                        # 独立IPv6拓扑
-interface GigabitEthernet0/0/0
- isis ipv6 enable 1
-
-bgp 65001
- router-id 10.1.1.1
- peer 2001:DB8:12::2 as-number 65002
- ipv6-family unicast
-  peer 2001:DB8:12::2 enable
-  network 2001:DB8:1::1 128
-```
-
-#### 17.4 NAT64 与常用验证命令
-
-```text
-nat64 enable
-nat64 prefix 2001:DB8:1:: 96                     # 不得与接口IPv6前缀重叠
-nat64 static 2001:DB8::2 2.1.1.10
-
-display ipv6 interface [ brief ]
-display ipv6 neighbors
-display ipv6 routing-table [ protocol isis | static ]
-display ospfv3 peer | lsdb | routing
-display isis route ipv6
-display bgp ipv6 peer | routing-table
-display nat64 session table | server-map
-ping ipv6 -a <source> <destination>
-tracert ipv6 <destination>
-```
-
----
-
-### 18. 分层排障与典型故障
+### 17. 分层排障与典型故障
 
 建议按「物理与接口使能 → 地址与 DAD → 邻居发现 → 路由与下一跳 → 上层协议与过渡组件」逐层定位。
 
 | 现象 | 排查方向 |
 |---|---|
-| 接口无链路本地地址 | 未全局 `ipv6` 或接口未 `ipv6 enable`；未配置 `ipv6 address auto link-local` 或手工 LLA |
+| 接口无链路本地地址 | 未全局 `ipv6` 或接口未 接口使能 IPv6；未配置 `ipv6 address auto link-local` 或手工 LLA |
 | 全球单播地址未生成 | RA 被抑制（需 `undo ipv6 nd ra halt`）；RA 前缀 A 位为 0；DAD 未通过；DHCPv6 地址池耗尽或服务器不可达（组播 `FF02::1:2`、中继配置） |
 | 地址显示 Deprecated 或 Invalid | 检查 RA 前缀 Preferred/Valid Lifetime 或 DHCPv6 租约 T1/T2 续租是否失败 |
 | 同链路无法通信 | 检查 Neighbor 表是否建立；ICMPv6 NS/NA 是否被 ACL 阻断；被请求节点组播是否被二层抑制；DAD 冲突导致地址未启用 |
 | 小包通、大包不通 | 典型 PMTU 黑洞，检查 ICMPv6 Type=2（Packet Too Big）是否被放行，确认路径最小 MTU |
 | 有路由但不可达 | 下一跳为 LLA 时未同时指定出接口，或邻居解析失败；静态路由在广播口只写出接口未写下一跳 |
 | OSPFv3 邻居无法建立 | Router ID 未手工指定或冲突；Instance ID 不匹配；区域/Hello 参数不一致；链路本地地址缺失；认证尾部配置不一致 |
-| IS-IS IPv6 无路由 | 未配置 NLPID 支持或 TLV 232/236 发布异常；多拓扑模式下两端 `topology` 模式不一致；未使能接口 `isis ipv6 enable` |
-| BGP4+ 无 IPv6 路由 | 未在 `ipv6-family unicast` 下 `peer enable`；未 `network` 发布；EBGP 向 IBGP 传递路由时下一跳未改为自身或下一跳不可达 |
+| IS-IS IPv6 无路由 | 未配置 NLPID 支持或 TLV 232/236 发布异常；多拓扑模式下两端 `topology` 模式不一致；未使能接口 在接口上使能 IS-IS IPv6 |
+| BGP4+ 无 IPv6 路由 | 未在 `ipv6-family unicast` 下 激活对等体；未 `network` 发布；EBGP 向 IBGP 传递路由时下一跳未改为自身或下一跳不可达 |
 | 隧道不通 | 边界设备未双栈；Tunnel 源/目的地址错误；封装后报文超过底层 MTU；中间网络过滤协议号 41/47 或 UDP 端口 |
 | NAT64 转换异常 | NAT64 前缀与接口 IPv6 前缀重叠；DNS64 合成前缀与设备前缀不一致；静态 Server-Map 未生成；会话表或安全策略阻断 |

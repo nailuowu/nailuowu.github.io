@@ -1,12 +1,12 @@
 ---
-title: VXLAN技术
-pubDate: 2026-12-25
+title: VXLAN
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, OSPF, BGP, VLAN]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/vxlan技术.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/vxlan.md"
 ---
 
 ### 1. 产生背景与 Overlay 架构
@@ -34,7 +34,6 @@ VXLAN（Virtual eXtensible Local Area Network，RFC 7348）是一种 **MAC-in-UD
 **Underlay 与 Overlay**：Underlay 是由物理交换机组成的承载网，通常运行 OSPF 或 EBGP 提供 VTEP 之间的三层可达性，不感知 Overlay 内主机与路由；Overlay 是借助隧道在 Underlay 上搭建的逻辑二/三层网络，拥有独立的转发平面与控制协议。按 VTEP 所在位置，Overlay 分为 **Network Overlay**（隧道端点均为物理交换机，分集中式与分布式网关）、**Host Overlay**（隧道端点为服务器内 vSwitch，Spine/Leaf 仅做高速 IP 转发）与 **Hybrid Overlay**（虚拟与物理交换机混合作为端点）。
 
 ---
-
 ### 2. VXLAN 报文格式
 
 VXLAN 封装自外向内为：外层以太帧头 → 外层 IP 头 → UDP 头 → VXLAN 头 → 原始二层以太帧（含内层 IP 与载荷）。
@@ -49,7 +48,6 @@ VXLAN 封装自外向内为：外层以太帧头 → 外层 IP 头 → UDP 头 �
 | 保留字段 | VXLAN 头 | 8 bit + 24 bit，华为 CloudEngine S 系列对保留字段有自定义 |
 
 ---
-
 ### 3. 核心概念与业务接入
 
 | 概念 | 说明 |
@@ -63,15 +61,14 @@ VXLAN 封装自外向内为：外层以太帧头 → 外层 IP 头 → UDP 头 �
 **业务接入点（VAP）** 把传统二层流量注入 BD，主要有两种方式：
 
 - **二层子接口方式**：在物理口上创建二层子接口，按流封装类型（`dot1q`、`untag`、`default`、`qinq`）匹配不同 VLAN/标签的帧并绑定到指定 BD；
-- **VLAN 绑定方式**：在 BD 视图下执行 `l2 binding vlan <vlan-id>`，把全局 VLAN 的流量整体注入 BD。
+- **VLAN 绑定方式**：在 BD 视图下执行 二层子接口绑定 VLAN，把全局 VLAN 的流量整体注入 BD。
 
 ---
-
 ### 4. 隧道建立与 MAC 地址学习
 
 #### 4.1 静态 VXLAN 隧道
 
-只要两端 VTEP 三层路由可达，手工配置本端 `source`、远端 `head-end peer-list` 与 VNI 即可建立隧道。N 台设备全互联需手工配置 `N(N-1)/2` 条头端复制列表，配置工作量大且无控制平面，故适合小规模或实验验证。
+只要两端 VTEP 三层路由可达，手工配置本端 `source`、远端 头端复制对等体列表 与 VNI 即可建立隧道。N 台设备全互联需手工配置 `N(N-1)/2` 条头端复制列表，配置工作量大且无控制平面，故适合小规模或实验验证。
 
 #### 4.2 数据平面「泛洪与学习」
 
@@ -85,7 +82,6 @@ VXLAN 封装自外向内为：外层以太帧头 → 外层 IP 头 → UDP 头 �
 此后同子网已知单播即按 BD 内 MAC 表直接封装为单播 VXLAN 报文，不再泛洪。**BUM（Broadcast / Unknown unicast / Multicast）流量**则始终按头端复制列表在 VTEP 间复制多份。泛洪学习带来大量广播开销，这是引入 BGP EVPN 作为控制平面的核心动因。
 
 ---
-
 ### 5. 同子网与跨子网转发流程
 
 #### 5.1 同子网二层转发
@@ -103,7 +99,6 @@ PC1（192.168.1.10/24，BD 100 / VNI 10000）访问 PC2（192.168.2.10/24，BD 2
 5. SW2 解封装，目的 MAC 非自身接口 MAC，执行 L2 查表转发给 PC2。
 
 ---
-
 ### 6. 集中式网关与分布式网关
 
 | 维度 | 集中式网关 | 分布式网关 |
@@ -116,54 +111,22 @@ PC1（192.168.1.10/24，BD 100 / VNI 10000）访问 PC2（192.168.2.10/24，BD 2
 数据中心推荐 **Spine-Leaf + 分布式网关**架构：Spine 执行高速三层路由转发且不感知 VXLAN，Leaf 负责资源接入与 VXLAN 封装/解封装；Leaf 与 Spine 全连接形成 ECMP 路径。当 Leaf 组成 M-LAG 双活接入网关时，两台设备的 NVE 接口 IP 与 MAC 必须相同，且需配置 Monitor-link（Server Leaf）或逃生路由（Border Leaf）应对故障场景。
 
 ---
-
 ### 7. VXLAN QoS 与广播优化
 
 VXLAN 封装会改变报文的优先级字段位置，需要在原始报文 QoS 优先级、设备内部本地优先级与封装后外层优先级之间做映射：
 
 - 缺省情况下，加封装报文的**外层 802.1p** 由内部优先级映射，内层 802.1p 保持不变；配置 `qos phb marking 8021p disable` 后外层 802.1p 置 0；
-- 缺省情况下，加封装报文的**外层 DSCP 为 0**，内层 DSCP 保持不变；配置 `qos phb marking dscp enable` 后外层 DSCP 由内部优先级映射；
+- 缺省情况下，加封装报文的**外层 DSCP 为 0**，内层 DSCP 保持不变；配置 使能 DSCP 标记 后外层 DSCP 由内部优先级映射；
 - 对端 VTEP 解封装前依据外层 DSCP/802.1p 映射回内部优先级，保证 Underlay 中按业务等级调度。
 
 在 BD 内为减少 BUM 泛洪，可在接入侧配置端口隔离使用户间无法二层互通，再在 VBDIF 上开启本地 ARP 代理实现同网段隔离用户互通。更彻底的方案是由 BGP EVPN 控制面同步主机信息做 ARP 广播抑制与 MAC 通告。
 
 ---
-
-### 8. 华为 VRP 配置速查
-
-```text
-# 静态VXLAN同子网互访
-bridge-domain 100
- vxlan vni 10000
-interface Nve 1
- source 1.1.1.1
- vni 10000 head-end peer-list 2.2.2.2
-interface GigabitEthernet1/0/1.1 mode l2
- encapsulation untag
- bridge-domain 100
-
-# VLAN绑定接入与集中式网关
-bridge-domain 100
- l2 binding vlan 10
- vxlan vni 10000
-interface Vbdif 100
- ip address 192.168.1.1 24
-
-# 动态VXLAN隧道（BGP EVPN方式）
-interface Nve 1
- source 1.1.1.1
- vni 10000 head-end peer-list protocol bgp
-```
-
-验证命令：`display vxlan tunnel`、`display vxlan vni`、`display bridge-domain`、`display mac-address bridge-domain <bd-id>`、`display interface Vbdif`。
-
----
-
-### 9. 分层排障
+### 8. 分层排障
 
 | 现象          | 排查方向                                                                                                             |
 | ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| VXLAN 隧道未建立 | 两端 VTEP IP 之间 Underlay 三层不可达（IGP/BGP 未发布 Loopback）；静态 `head-end peer-list` 遗漏或错误；动态隧道需检查 BGP EVPN 对等体与 Type 3 路由 |
+| VXLAN 隧道未建立 | 两端 VTEP IP 之间 Underlay 三层不可达（IGP/BGP 未发布 Loopback）；静态 头端复制对等体列表 遗漏或错误；动态隧道需检查 BGP EVPN 对等体与 Type 3 路由 |
 | 同子网不通       | BD 与 VNI 映射两端不一致；业务接入点封装类型（untag/dot1q/qinq）与终端实际 VLAN 不匹配；BD 内 MAC 表未学到或指向错误 VTEP                               |
 | 跨子网不通       | 网关 VBDIF 未配置或 IP 错误；集中式网关到两端 VTEP 隧道不完整；L3 网关上 ARP 或路由缺失；分布式网关需检查 L3 VNI 与 VPN 实例 RT                             |
 | BUM 泛洪过大    | 静态泛洪学习场景下 ARP 广播多，建议引入 BGP EVPN、开启 ARP 广播抑制与本地 ARP 代理                                                            |

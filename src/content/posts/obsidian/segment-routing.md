@@ -1,6 +1,6 @@
 ---
-title: Segment Routing
-pubDate: 2026-12-25
+title: Segment-Routing
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, OSPF, BGP, IS-IS, MPLS, LDP, IPv6]
 type: note
@@ -28,7 +28,6 @@ Segment Routing（段路由，SR）以**源路由（Source Routing）**重构路
 | 业务可编程 | 头端按业务 SLA 编排段序列，天然适配 SDN 控制器与应用协同 |
 
 ---
-
 ### 2. 核心概念：Segment、SID 与源路由
 
 - **Segment**：节点收到报文后要执行的指令，例如「沿最短路径到达 R4（可 ECMP）」「从 R4 的 GE0/0/2 接口转发出去」；
@@ -47,7 +46,6 @@ Segment Routing（段路由，SR）以**源路由（Source Routing）**重构路
 SRGB（Segment Routing Global Block）是为 SR-MPLS 预留的全局标签集合，每台设备通过扩展 IGP 通告自身的 SRGB 与 Prefix SID **索引（Index）**。各接收节点按「本设备 SRGB 起始值 + Index」独立计算入站/出站标签，因此不同设备的 SRGB 可以不同，但**实际部署建议全网统一 SRGB** 以简化运维与故障定位。例如目的节点发布 Index=30，SRGB 分别为 16000～17000 与 20000～21000 的两台设备计算出入站标签 16030 与 20030，沿路径逐跳 Swap 即可抵达目的。
 
 ---
-
 ### 3. IGP 扩展与 SID 分发
 
 SR-MPLS 依赖扩展的 OSPF/IS-IS 泛洪拓扑、前缀、SRGB 与标签信息：
@@ -60,7 +58,6 @@ SR-MPLS 依赖扩展的 OSPF/IS-IS 泛洪拓扑、前缀、SRGB 与标签信息�
 邻接标签由使能 SR 的节点为每条 IGP 出接口分配本地动态标签，经 IGP 泛洪给全网；**只有分配该标签的节点生成对应的标签转发表**，其他节点仅学习其存在，这使标签转发表规模与链路数同量级。
 
 ---
-
 ### 4. 数据平面：SR-MPLS 与 SRv6 的分野
 
 SR 架构定义了两种数据平面：
@@ -76,7 +73,6 @@ SR 架构定义了两种数据平面：
 **标签栈与粘连标签**：标签栈是有序标签集合，标识完整 LSP；当路径所需标签深度超过设备支持上限时，控制器在合适的**粘连节点**分配**粘连标签（Binding SID, BSID）**压入栈底，把长路径拆分为多段标签栈逐段转发，实现跨域与大规模显式路径。
 
 ---
-
 ### 5. SR Policy 框架
 
 RFC 8402 定义 **SR Policy** 为一段有序的段列表及其计算、生成、维护与引流的完整框架，是当前 SR 的主流实现方式，且**没有传统隧道接口概念**。
@@ -102,7 +98,6 @@ RFC 8402 定义 **SR Policy** 为一段有序的段列表及其计算、生成�
 **BGP SR Policy 典型业务流程**：① 控制器经 BGP-LS 收集拓扑、带宽、时延与标签信息；② 经 NETCONF 向 Egress 下发出口策略，给特定路由打 Color 扩展团体；③ Egress 通过 MP-BGP 把着色路由传给 Ingress；④ 控制器经 BGP IPv6 SR Policy 向头端下发 Policy（NLRI 为 `<Distinguisher, Policy-Color, Endpoint>`，携带 Tunnel Encapsulation Attribute）；⑤ 头端依据路由的 Color + 下一跳（Endpoint）迭代到对应 SR Policy，引流并封装报文转发。
 
 ---
-
 ### 6. 路径类型与流量导入
 
 按序组合 Prefix/Node SID 与 Adjacency SID 可构造任意路径：
@@ -116,7 +111,6 @@ RFC 8402 定义 **SR Policy** 为一段有序的段列表及其计算、生成�
 **SR-BE（Best Effort）** 使用单个 Node/Prefix SID 沿 IGP 最短路径转发，引流方式为隧道策略、静态路由下一跳迭代、BGP 公网路由下一跳迭代；**SR-TE / SR Policy** 使用多个 SID 组合满足约束，引流方式为隧道策略、静态路由指向 Tunnel 接口、自动路由、策略路由，以及 SR Policy 的 Color 与 DSCP 引流。
 
 ---
-
 ### 7. 保护与检测体系
 
 | 保护层次 | 技术 | 机制与边界 |
@@ -131,39 +125,11 @@ RFC 8402 定义 **SR Policy** 为一段有序的段列表及其计算、生成�
 SR-MPLS 故障保护通常分层组合：TI-LFA FRR 保护本地链路/节点、Hot-Standby 保护端到端路径、VPN FRR 保护尾节点 PE。
 
 ---
-
-### 8. 典型应用与基础配置
+### 8. 典型应用场景
 
 SR 主要面向广域 IP 承载网、金融云骨干、运营商城域/骨干与 SD-WAN 场景，用于替代 LDP + RSVP-TE 组合，承载 L3VPN、L2VPN、Native IP 等业务，并通过控制器按业务 SLA 划分大带宽、低时延、低丢包路径。
 
-```text
-# IS-IS 使能 SR-MPLS 与 TI-LFA
-isis 1
- cost-style wide
- segment-routing mpls
- frr
-  loop-free-alternate level-2
-  ti-lfa level-2
-interface LoopBack0
- isis prefix-sid index 100
-
-# 全局 SRGB 与静态 SR-MPLS Policy
-segment-routing
- global-block 16000 23999
- segment-list SL1
-  index 10 mpls label 16002
-  index 20 mpls label 1023
- sr-policy
-  policy P1
-   color 100 endpoint 3.3.3.3
-   candidate-path preference 200
-    segment-list SL1
-```
-
-验证命令：`display segment-routing prefix mpls routing`、`display isis segment-routing`、`display sr-policy`、`display tunnel-info all`、`display bgp sr-policy routing-table`。
-
 ---
-
 ### 9. 分层排障
 
 | 现象 | 排查方向 |

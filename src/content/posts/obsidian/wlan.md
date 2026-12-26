@@ -36,7 +36,6 @@ WLAN（Wireless Local Area Network，无线局域网）泛指以无线电波、�
 当相邻 AP 工作信道重叠或发射功率过大时会产生同频/邻频干扰。射频调优通过动态分配信道与调整功率，使同管理域内的 AP 相互避让；规划阶段则需结合覆盖场强指标（重点区域 -40～-65 dBm、一般区域优于 -75 dBm）、障碍物衰减与 AP 布放位置综合设计。
 
 ---
-
 ### 2. 设备形态与组网架构
 
 #### 2.1 核心网元
@@ -67,7 +66,6 @@ WLAN 网络可拆分为**无线侧**（STA ↔ AP，802.11 协议）与**有线�
 除上述架构外，还有 **Leader AP**（一组 AP 中选举能力较强者充当类 AC 的全局控制角色，负责调优与负载均衡，适合小微企业）与**随板 AC**（把 AC 功能集成在园区交换机业务单板上，借助 ENP 芯片实现有线无线统一管理、融合转发，避免独立 AC 瓶颈，适合大中型园区）。
 
 ---
-
 ### 3. CAPWAP 协议与 AP 上线流程
 
 #### 3.1 CAPWAP 隧道
@@ -107,7 +105,6 @@ AP 上线后主动向 AC 发送 Configuration Status Request 报告现有配置�
 多个 AP 加入同一 **AP 组**即可共享一套模板配置，仅个性化参数在单 AP 下覆写；每个 AP 上线时只能加入一个 AP 组。AC 必须唯一指定一个 **CAPWAP 源接口或源地址**（VLANIF 或 Loopback），否则 AP 无法与 AC 建链。
 
 ---
-
 ### 4. STA 接入流程与无线安全
 
 #### 4.1 STA 接入六阶段
@@ -137,7 +134,6 @@ AP 上线后主动向 AC 发送 Configuration Status Request 报告现有配置�
 空口侧还需部署 **WIDS/WIPS**（检测非法 AP、非法 STA、Ad-Hoc、干扰设备，并可对仿冒 AP 与非法设备反制）、攻击检测（泛洪、弱 IV、欺骗、暴力破解密钥，可联动动态黑名单）、**PMF**（基于 802.11w 保护管理帧，防止去认证/解除关联攻击）以及 STA 黑白名单与防暴力破解。
 
 ---
-
 ### 5. 漫游机制与业务连续性
 
 #### 5.1 漫游触发与基本条件
@@ -158,7 +154,6 @@ AP 上线后主动向 AC 发送 Configuration Status Request 报告现有配置�
 **设计要点**：同楼层或同区域尽量规划为二层漫游以减少迂回；门厅等入口区域适当扩大二层域，利用 Hash 分散 HAP 负载；注意单 AP 仅支持 64 个漫游迂回用户，三层漫游过多会导致漫游失败。
 
 ---
-
 ### 6. VLAN Pool、BSS/VAP 与高可靠设计
 
 #### 6.1 BSS、BSSID、SSID、VAP 与 ESS
@@ -186,7 +181,6 @@ VAP 并非越多越好：所有 VAP 共享同一 AP 的软硬件与信道资源�
 AC 优选规则依次为：优选 AC（多个时取负载最轻，负载相同取 IP 最小）→ 备选 AC（同样规则）→ 比较全局/个性优先级（**取值越小优先级越高**，个性优先级优先于全局优先级）。开启双链路备份后，CAPWAP 心跳缺省由 25s×6 次变为 25s×3 次，若组网使用 WDS/Mesh 建议维持 25s×6 次以上以保障链路稳定。
 
 ---
-
 ### 7. 网络规划、射频调优与智能运维
 
 #### 7.1 WLAN 网规五要素
@@ -210,7 +204,6 @@ AC 优选规则依次为：优选 AC（多个时取负载最轻，负载相同�
 基于 Telemetry 从 AP、射频、用户三个维度采集 KPI（默认 1 分钟精度）：AP 维度看 CPU、内存、在线用户数；射频维度看在线用户数、信道利用率、噪声、流量、反压队列、干扰率与功率；用户维度看 RSSI、协商速率、丢包率与时延。结合 AI 与相关性分析，可主动识别弱信号覆盖、高干扰、高信道利用率等空口性能问题。
 
 ---
-
 ### 8. Wi-Fi 6 与云管理演进
 
 #### 8.1 Wi-Fi 6（802.11ax）的关键提升
@@ -229,59 +222,7 @@ AC 优选规则依次为：优选 AC（多个时取负载最轻，负载相同�
 | 敏捷分布式 AP | 酒店、宿舍、病房等房间密集场景 | 中心 AP 管理多台 RU，覆盖好、成本低 |
 
 ---
-
-### 9. 华为 VRP 基础配置速查
-
-```text
-# 1. 网络互通与 DHCP（AC 作为 AP 的 DHCP 服务器，三层组网须带 Option 43）
-ip pool ap-pool
- network 10.23.100.0 mask 255.255.255.0
- gateway-list 10.23.100.1
- option 43 sub-option 2 ip-address 10.23.100.2   # AC 源地址
-# 汇聚交换机作为 STA 的 DHCP 服务器，网关 10.23.101.1
-
-# 2. AP 上线
-capwap source interface vlanif 100
-wlan
- regulatory-domain-profile name default
-  country-code cn
- ap-group name ap-group1
-  regulatory-domain-profile default
- ap auth-mode mac-auth
- ap-id 0 ap-mac 60de-4476-e360
-  ap-name area_1
-  ap-group ap-group1
-
-# 3. 射频与业务模板
-radio-2g-profile name default
-radio-5g-profile name default
-security-profile name wlan-net
- security wpa-wpa2 psk pass-phrase a1234567 aes
-ssid-profile name wlan-net
- ssid wlan-net
-vap-profile name wlan-net
- forward-mode tunnel                 # 或 direct-forward
- service-vlan vlan-id 101             # 或 vlan-pool pool1
- security-profile wlan-net
- ssid-profile wlan-net
-ap-group name ap-group1
- radio 0
-  vap-profile wlan-net wlan 1
- radio 1
-  vap-profile wlan-net wlan 1
-
-# 4. 验证
-display ap all                       # State 为 nor 表示正常上线
-display vap ssid wlan-net            # Status 为 ON 表示 VAP 创建成功
-display station all
-display ap-statistics
-```
-
-配置要点：修改国家码会清除射频信道、功率与天线增益配置；`capwap source interface` 必须唯一且 AP 可达；三层组网漏配 Option 43 是 AP 无法上线的最常见原因；VAP 模板必须同时绑定 SSID、安全与业务 VLAN 并引用到 AP 组的指定射频。
-
----
-
-### 10. 分层排障与典型故障
+### 9. 分层排障与典型故障
 
 | 层级 | 现象 | 常见原因与排查 |
 |---|---|---|

@@ -1,12 +1,12 @@
 ---
-title: BGP4+路由协议
-pubDate: 2026-12-25
+title: BGP4+
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, OSPF, BGP, IS-IS, MPLS, IPv6, 拓扑]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/bgp4-路由协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/bgp4.md"
 ---
 
 ### 1. 协议定位：MP-BGP 在 IPv6 单播上的应用
@@ -32,7 +32,6 @@ MP-BGP 用 **AFI（Address Family Identifier，2 字节）+ SAFI（Subsequent Ad
 对等体之间在 Open 报文中通过多协议扩展能力（Multiprotocol Extensions Capability，Capability Code 1）协商支持的地址族；只有当双方都声明了 IPv6 单播能力，并在 `ipv6-family unicast` 视图下激活对等体后，才会交换 IPv6 路由。这一机制使同一对 BGP 邻居可以只跑 IPv4、只跑 IPv6，或同时跑双栈地址族，路由表彼此独立。
 
 ---
-
 ### 2. 报文扩展：MP_REACH_NLRI 与 MP_UNREACH_NLRI
 
 #### 2.1 两个新增可选非传递属性
@@ -64,7 +63,6 @@ MP_UNREACH_NLRI 由 AFI、SAFI 与撤销路由列表组成，每条撤销路由�
 BGP-4 用 `NEXT_HOP` 属性与尾部 NLRI 表达 IPv4 路由；BGP4+ 把「下一跳 + 前缀集合」整体封装进 `MP_REACH_NLRI`，而 `ORIGIN`、`AS_PATH`、`MED`、`LOCAL_PREF`、`COMMUNITY` 等路径属性照常携带。因此 BGP4+ 的路由优选仍旧遵循与 BGP-4 完全一致的决策顺序：Preferred-Value → Local_Preference → 本地始发 → AS_Path 长度 → Origin 类型 → MED → EBGP 优于 IBGP → IGP 开销最小 → 等价负载分担等。
 
 ---
-
 ### 3. 对等体建立与双栈共存
 
 #### 3.1 建连与邻居标识
@@ -75,18 +73,17 @@ BGP4+ 对等体同样基于 TCP 179 建立会话，状态机仍为 Idle → Conn
 
 #### 3.2 下一跳可达性
 
-BGP4+ 的 `MP_REACH_NLRI` 下一跳通常是全球单播地址；当同一链路上同时携带链路本地地址时，下一跳字段长度为 32 字节。对 IBGP 而言，从 EBGP 学来的路由在向 IBGP 对等体反射时默认不改变下一跳，若内部设备不具备该外部下一跳的 IPv6 可达性，需要在边界设备上配置 `peer <ipv6> next-hop-local`，与 IPv4 场景的处理逻辑一致。
+BGP4+ 的 `MP_REACH_NLRI` 下一跳通常是全球单播地址；当同一链路上同时携带链路本地地址时，下一跳字段长度为 32 字节。对 IBGP 而言，从 EBGP 学来的路由在向 IBGP 对等体反射时默认不改变下一跳，若内部设备不具备该外部下一跳的 IPv6 可达性，需要在边界设备上配置 IPv6 下一跳本地化，与 IPv4 场景的处理逻辑一致。
 
 #### 3.3 路由注入方式
 
 IPv6 路由进入 BGP4+ 的方式与 IPv4 对应：
 
-- `network <ipv6-prefix> <prefix-length>`：精确宣告路由表中已存在的 IPv6 网段，可挂载 `route-policy` 修改属性；
-- `import-route <protocol>`：引入静态、OSPFv3、IS-IS(IPv6) 或直连路由，需注意引入环路与路由策略过滤；
+- 宣告 IPv6 网段：精确宣告路由表中已存在的 IPv6 网段，可挂载 路由策略 修改属性；
+- 引入外部协议路由：引入静态、OSPFv3、IS-IS(IPv6) 或直连路由，需注意引入环路与路由策略过滤；
 - MP-BGP 从其他对等体学习后按通告原则继续传递，IBGP 全互联或路由反射器（RR）机制同样适用，RR 的 `Originator_ID` 与 `Cluster_List` 防环在 IPv6 地址族下照常工作。
 
 ---
-
 ### 4. 与 IPv4 BGP 的异同总览
 
 | 对比维度 | BGP-4（IPv4 单播） | BGP4+（IPv6 单播） |
@@ -96,58 +93,67 @@ IPv6 路由进入 BGP4+ 的方式与 IPv4 对应：
 | Router ID | 32 位点分十进制 | 同为 32 位点分十进制，与 IPv6 无关 |
 | 路由载体 | `NEXT_HOP` + NLRI | `MP_REACH_NLRI` / `MP_UNREACH_NLRI` |
 | AFI / SAFI | 1 / 1 | 2 / 1 |
-| 地址族激活 | `ipv4-family unicast` 下 `peer enable` | `ipv6-family unicast` 下 `peer enable` |
+| 地址族激活 | `ipv4-family unicast` 下 激活对等体 | `ipv6-family unicast` 下 激活对等体 |
 | 路由表 | IPv4 BGP 路由表 | 独立 IPv6 BGP 路由表 |
 | 路由优选规则 | 完整 11 条决策链 | 完全相同 |
 | 路由策略工具 | filter-policy / route-policy / 前缀列表 / ACL6 | 同套工具，匹配用 IPv6 前缀列表与 ACL6 |
 | 与对端兼容性 | — | 与仅支持 BGP-4 的设备仍可交互 IPv4 路由 |
 
 ---
-
-### 5. 华为 VRP 配置速查
-
-```text
-# 全局使能 IPv6
-ipv6
-
-# 同一进程下建立 IPv4 与 IPv6 对等体
-bgp 65001
- router-id 10.1.1.1
- peer 10.1.12.2 as-number 65002
- peer 2001:DB8:12::2 as-number 65002
-
- # IPv4 单播地址族
- ipv4-family unicast
-  peer 10.1.12.2 enable
-  network 10.1.1.1 255.255.255.255
-
- # IPv6 单播地址族（BGP4+）
- ipv6-family unicast
-  peer 2001:DB8:12::2 enable
-  network 2001:DB8:1::1 128
-  # IBGP 场景若外部下一跳不可达：
-  # peer 2001:DB8:12::2 next-hop-local
-  # import-route ospfv3 1
-
-# 验证
-display bgp peer
-display bgp ipv6 peer
-display bgp ipv6 peer 2001:DB8:12::2 verbose
-display bgp ipv6 routing-table
-display bgp ipv6 routing-table 2001:DB8:2::2 128
-```
-
-配置要点：在 BGP 进程视图下声明的 `peer` 只是全局对等体定义，**必须在对应地址族视图下执行 `peer <address> enable` 才会真正交换该地址族的路由**；这是双栈部署中最常见的遗漏。宣告 IPv6 网段时使用前缀长度（如 128）而非反掩码。
-
----
-
-### 6. 分层排障
+### 5. 分层排障与工程要点
 
 | 故障现象 | 常见原因 | 排查与处置 |
 |---|---|---|
-| IPv6 对等体无法 Established | 只在 BGP 进程下定义 peer，未在 `ipv6-family unicast` 下 `enable`；IPv6 底层不可达；TCP 179 被过滤 | `display bgp ipv6 peer verbose` 查看状态与错误码，先验证 IPv6 连通性 |
-| 对等体 Established 但无 IPv6 路由 | 未 `network` 宣告或宣告前缀不在本地 IPv6 路由表中；未 `import-route`；策略过滤 | 核对 `display ipv6 routing-table` 与 `display bgp ipv6 routing-table` |
-| IBGP 路由表有条目但非最优 | EBGP 下一跳未改为本地；下一跳 LLA 与出接口未正确关联 | 配置 `peer next-hop-local`，检查下一跳可达性 |
-| 双栈路由相互串扰 | 误把 IPv4 peer 在 IPv6 地址族下使能，或路由策略前缀列表类型用错 | 分别检查 `display bgp peer` 与 `display bgp ipv6 peer`，IPv6 匹配用 `ipv6-prefix` |
+| IPv6 对等体无法 Established | 只在 BGP 进程下定义 peer，未在 IPv6 单播地址族下激活对等体；IPv6 底层不可达；TCP 179 被过滤 | IPv6 对等体详细信息 查看状态与错误码，先验证 IPv6 连通性 |
+| 对等体 Established 但无 IPv6 路由 | 未宣告本地网段或宣告前缀不在本地 IPv6 路由表中；未引入外部路由；策略过滤 | 核对 IPv6 路由表 与 BGP4+ 路由表 |
+| IBGP 路由表有条目但非最优 | EBGP 下一跳未改为本地；下一跳 LLA 与出接口未正确关联 | 配置 下一跳本地化，检查下一跳可达性 |
+| 双栈路由相互串扰 | 误把 IPv4 peer 在 IPv6 地址族下使能，或路由策略前缀列表类型用错 | 分别检查 BGP 对等体表 与 相关状态与统计信息，IPv6 匹配用 IPv6 前缀列表 |
 | 抓包看不到 `NEXT_HOP` 属性 | 属正常现象，IPv6 路由下一跳封装在 `MP_REACH_NLRI`（Type 14）中 | 核对 Update 报文的 Path Attributes 中 Type 14 字段 |
-| 路由反射器下 IPv6 路由丢失 | RR 客户端关系仅在 IPv4 地址族配置，IPv6 地址族未配置 `reflect-client` | 在 `ipv6-family unicast` 下单独配置 RR 客户端 |
+| 路由反射器下 IPv6 路由丢失 | RR 客户端关系仅在 IPv4 地址族配置，IPv6 地址族未配置 路由反射客户端 | 在 `ipv6-family unicast` 下单独配置 RR 客户端 |
+
+**规划建议**：IPv4/IPv6 双栈 BGP 应在两个地址族下分别设计路由策略、RR 拓扑与聚合边界，避免假定一套配置自动覆盖另一地址族；若骨干仅支持 IPv6 而需承载 IPv4 业务，可考虑 6PE/6VPE 等 MP-BGP 扩展方案。
+
+---
+### 6. 术语表、资料索引与自测题
+
+#### 6.1 术语表
+
+| 术语 | 含义 |
+|---|---|
+| MP-BGP | RFC 4760 定义的多协议 BGP 扩展，通过地址族与扩展属性承载多种网络层协议 |
+| BGP4+ | MP-BGP 对 IPv6 单播的支持，使用 AFI 2 / SAFI 1 |
+| `MP_REACH_NLRI` | 类型 14 的可选非传递属性，发布可达路由及下一跳 |
+| `MP_UNREACH_NLRI` | 类型 15 的可选非传递属性，撤销不可达路由 |
+| AFI / SAFI | 地址族标识与子地址族标识，共同区分路由类型 |
+| 下一跳本地化 | 向 IBGP 对等体通告时将下一跳改为本地地址 |
+
+#### 6.2 资料索引
+
+- HCIP-Datacom-Advanced R&S Technology V1.0 培训教材：BGP4+ 原理与配置（p223–230）。
+- HCIE-Datacom V1.0 培训教材：BGP4+ 概述、地址族、NLRI 属性与双栈配置举例（p689–701）。
+- HCIP-Datacom-Core Technology V1.0 培训教材：BGP 基础、路径属性、选路规则与路由反射器（p260–420）。
+
+#### 6.3 自测题
+
+1. BGP4+ 是一个全新的自治系统路由协议吗？它与 BGP-4 的兼容性如何体现？
+2. MP_REACH_NLRI 与 MP_UNREACH_NLRI 的属性类型编号是多少？其可选非传递特性有何意义？
+3. 写出 BGP4+ 对应的 AFI 与 SAFI 取值，并说明 MP_REACH_NLRI 中各字段的作用。
+4. 为什么在双栈 BGP 中必须分别在 `ipv4-family unicast` 与 `ipv6-family unicast` 下执行 激活对等体？
+5. Router ID 在 BGP4+ 中采用什么格式？与 IPv6 地址是否有关？
+6. BGP4+ 的路由优选规则与 BGP-4 是否相同？请列举前几条关键决策依据。
+7. 从 EBGP 学到的 IPv6 路由向 IBGP 对等体传递时，若下一跳不可达应如何处理？
+8. 在 IPv6 对等体已 Established 但路由表为空时，应按什么顺序排查？
+
+<details>
+<summary>参考答案</summary>
+
+1. 不是新协议，而是 MP-BGP 在 IPv6 单播地址族上的应用；它保留 BGP 的会话、报文与选路机制，且不支持 MP-BGP 的设备仍可与其交互 IPv4 路由。
+2. 分别为 Type 14 与 Type 15；可选非传递意味着不识别该属性的设备可忽略它而不影响 IPv4 路由处理，从而实现后向兼容。
+3. AFI=2、SAFI=1；MP_REACH_NLRI 依次包含 AFI、SAFI、下一跳长度、下一跳地址、保留字节（0）与 NLRI 前缀列表。
+4. 进程视图下的 `peer` 仅定义对等体，只有在其所属地址族下 `enable` 后才交换该地址族的路由；两个地址族的会话与路由表相互独立。
+5. 仍为 32 位点分十进制格式，与 IPv6 地址无关，通常沿用设备统一的 Router ID。
+6. 相同。依次为 Preferred-Value、Local_Preference、本地始发优先、AS_Path 长度、Origin 类型、MED、EBGP 优于 IBGP、到下一跳 IGP 开销等。
+7. 在 EBGP 边界对 IBGP 对等体配置 IPv6 下一跳本地化，把下一跳改为本设备地址，并检查 IPv6 底层可达性。
+8. 先确认本地 IPv6 路由表中存在待宣告网段，再核对 路由宣告或引入 与路由策略是否放行，最后查看 BGP4+ 路由表 确认是否因下一跳不可达而未优选。
+
+</details>

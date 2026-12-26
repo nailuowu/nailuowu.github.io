@@ -25,7 +25,6 @@ M-LAG（Multichassis Link Aggregation Group，跨设备链路聚合组）让一�
 | 适用 | 维护简单、对升级中断无严格要求 | 高可靠、对升级中断时间敏感 |
 
 ---
-
 ### 2. 核心概念
 
 | 概念 | 说明 |
@@ -39,7 +38,6 @@ M-LAG（Multichassis Link Aggregation Group，跨设备链路聚合组）让一�
 | 工作模式 | 双活模式（两条链路负载分担）与主备模式（仅适用于服务器主备网卡接入，两条链路备份保护） |
 
 ---
-
 ### 3. 建立过程（双活模式五步）
 
 1. **DFS Group 配对**：两端通过 peer-link 互发 DFS Group Hello 报文，编号相同则配对成功；
@@ -51,19 +49,17 @@ M-LAG（Multichassis Link Aggregation Group，跨设备链路聚合组）让一�
 **主备模式**的五步流程与双活模式相同，区别仅在成员口主备选举依据：设备根据服务器主网卡发出的**选主报文**（支持 ARP、ND、IGMP、DHCP，V300R023C00 起支持 MLD）选举主成员口，与主网卡相连者为主、与备网卡相连者为备。为使相关报文上送 CPU，须按报文类型预先使能 IGMP Snooping、DHCP、MLD Snooping，或在二层透传/二层网关场景使能 ARP 二层代答、ARP 广播抑制或 NS 组播抑制。主网卡故障时备成员口自动升主；主网卡恢复后是否回切取决于其是否重新发送选主报文。
 
 ---
-
 ### 4. DAD 链路部署方案
 
 | 部署方式 | 建议 | 关键约束 |
 |---|---|---|
 | 单独心跳线（独立三层链路） | **推荐使用** | 建议用三层主接口；若用 VLANIF，必须保证 peer-link 不允许通过该 VLAN，否则会产生环路或 MAC 漂移；DAD 接口须配置为保留口以免 peer-link 故障时被 Error-Down |
 | 管理网口作为 DAD | 不推荐 | 需部署独立管理网 |
-| 业务接口作为 DAD | 不推荐 | 需关闭二次故障增强功能（不配置 `dual-active detection peer-ip`），否则 peer-link 故障时一端业务口被 Error-Down 引发震荡 |
+| 业务接口作为 DAD | 不推荐 | 需关闭二次故障增强功能（不配置 双主检测对端地址配置），否则 peer-link 故障时一端业务口被 Error-Down 引发震荡 |
 
 DAD 链路在推荐组网中通常与上行三层逃生链路共用物理链路，但**不可复用 peer-link 链路**；且必须配置为保留口。
 
 ---
-
 ### 5. 防环机制与破环协议
 
 #### 5.1 单向隔离机制
@@ -82,7 +78,6 @@ M-LAG 自身具备防环能力：正常情况下接入设备或网络侧到达 M
 典型防环部署还包括：两台 Spine 均配为 STP 根并启用根保护、M-LAG 成员设相同桥 MAC、TC BPDU 保护、连接 Server/FW/LB 的端口设为边缘端口并启用 BPDU 保护、未使用物理口 STP Cost 设为 10000、peer-link 与所有链路不允许通过 VLAN 1。
 
 ---
-
 ### 6. 配置一致性检查
 
 由于 M-LAG 逻辑上是一个二层节点，两端部分配置必须一致、部分必须不一致。手工比对效率低且易错，M-LAG 提供自动配置一致性检查，将配置分为两类：
@@ -95,7 +90,6 @@ M-LAG 自身具备防环能力：正常情况下接入设备或网络侧到达 M
 Type 1 典型项包括 STP/V-STP 是否使能、STP 工作模式、BPDU 保护、VBST 状态、M-LAG 主备模式、成员口 STP 与 Root 保护、LACP 模式及 M-LAG 系统优先级/系统 ID、边缘端口、peer-link STP 与 LACP 模式等；Type 2 包括参与主备选举的报文类型、VLAN 配置等。对 Type 2 可按模块关闭检查或把指定配置加入白名单。
 
 ---
-
 ### 7. 双活网关与表项同步
 
 M-LAG 双归接入 IP 或 VXLAN 网络时，两台设备同时作为三层网关，成员口对应的 VLANIF/VBDIF 接口必须配置**相同的 IP 地址与 MAC 地址**。ARP/ND 学习过程体现了表项同步的价值：DeviceA 向 Server 发 ARP/ND 请求 → Server 学习 DeviceA 的 IP/MAC 并应答 → 应答报文在 Eth-Trunk 上随机 Hash 可能被送到 DeviceB → DeviceB 学习 Server 的 IP/MAC 并经 peer-link 同步给 DeviceA → 两端 ARP/ND 表项一致，流量经任意一台均可到达 Server。
@@ -103,7 +97,6 @@ M-LAG 双归接入 IP 或 VXLAN 网络时，两台设备同时作为三层网关
 在 VXLAN 场景中，两台 M-LAG 设备作为 VTEP 时基于 BD 同步 ARP/ND/MAC 表项；故障或单边接入时 Overlay 流量可能需要经 peer-link 绕行，但缺省两台设备间并不建立 VXLAN 隧道，因此需**基于 peer-link 部署 Bypass VXLAN 隧道**（出接口为 peer-link 口）支撑 Overlay 绕行。
 
 ---
-
 ### 8. 流量转发机制
 
 #### 8.1 双活模式
@@ -117,7 +110,6 @@ M-LAG 双归接入 IP 或 VXLAN 网络时，两台设备同时作为三层网关
 正常时仅主成员口转发流量；网络侧到达备成员口设备的单播流量经 peer-link 绕行到主成员口设备再转发给服务器。二层网络组播只有主成员口设备可转发，备成员口设备收到的流量经 peer-link 绕行；三层网络组播中备成员口出方向直接丢弃。主备模式下不下发单向隔离，广播流量虽会经 peer-link 到达备成员口发给服务器备网卡，但备网卡不处理，因此不会成环。
 
 ---
-
 ### 9. 故障与恢复机制
 
 | 故障场景 | 双活模式处理 | 恢复行为 |
@@ -133,7 +125,6 @@ M-LAG 双归接入 IP 或 VXLAN 网络时，两台设备同时作为三层网关
 **二次故障**指 peer-link 故障后仍处于正常工作的设备再发生上行或下行故障，配置独立三层逃生链路与保留口可降低二次故障影响。
 
 ---
-
 ### 10. 组网规划与典型部署
 
 推荐两层 Spine + Server Leaf 架构，并以三层方式对接 PE/Core：
@@ -145,43 +136,19 @@ M-LAG 双归接入 IP 或 VXLAN 网络时，两台设备同时作为三层网关
 - **ID 与芯片规划**：Eth-Trunk 最小 ID 给 peer-link（如 Eth-Trunk 0），次小给上行、较大给下行，M-LAG ID 与 Eth-Trunk ID 保持一致；双芯片设备（如 CE6881/CE6863 系列）的 peer-link 与上行口须**跨芯片部署**。
 
 ---
+### 11. 分层排障与 Causation 字段
 
-### 11. 配置与验证速查
-
-```text
-# 典型M-LAG基础配置思路（两端对称配置，参数按主备区分）
-dfs-group 1
- priority 150                           # 主端较高，备端较低
- dual-active detection source ip 10.1.10.15 peer 10.1.10.16
- authentication-mode hmac-sha256 password Huawei@123
-interface eth-trunk 0
- peer-link 1                            # 创建peer-link
-interface eth-trunk 1
- m-lag unpaired-port reserved           # 按需配置保留口
- m-lag 1                                # 绑定M-LAG成员口
-interface vlanif 10
- m-lag ip address 192.168.10.254 24     # 双活网关，两端相同IP/MAC
-stp mode rstp
-stp v-stp enable
-```
-
-常用验证命令：`display dfs-group 1 m-lag`（主备状态与 Causation 失败原因）、`display dfs-group 1 peer-link`、`display dfs-group 1 heartbeat`、`display dfs-group 1 node 1 m-lag`、`display dfs-group consistency-check status`。
-
----
-
-### 12. 分层排障与 Causation 字段
-
-组建失败时 `display dfs-group 1 m-lag` 的 `Causation` 字段直接给出原因：
+组建失败时 DFS Group 与 M-LAG 状态信息 的 `Causation` 字段直接给出原因：
 
 | Causation | 含义与处理 |
 |---|---|
-| NOPEERLINK | 未配置 peer-link，需在 Eth-Trunk 下配置 `peer-link 1` |
-| NOADDRESS | DFS Group 未绑定地址或双主检测 IP 不互通，检查 `dual-active detection source` 与两端 ping 连通性 |
+| NOPEERLINK | 未配置 peer-link，需在 Eth-Trunk 下配置 peer-link |
+| NOADDRESS | DFS Group 未绑定地址或双主检测 IP 不互通，检查 双主检测源地址配置 与两端 ping 连通性 |
 | SAMEMAC | 两端系统 MAC 相同，诊断视图执行 `reset system-mac` |
 | TYPEMISMATCH | 绑定的源地址类型不同，须同为 IPv4 或同为 IPv6 |
 | TIMEOUT / DETECT | 协议报文超时或收不到设备信息报文，排查链路拥塞与 CPU 过高 |
 | PEERLINKDOWN | peer-link 链路 Down，检查 Eth-Trunk 与物理成员口 |
-| AUTHENTICATION FAILED / NOAUTHENTICATION | 认证密码不一致或未配置，统一 `authentication-mode hmac-sha256 password` |
+| AUTHENTICATION FAILED / NOAUTHENTICATION | 认证密码不一致或未配置，统一 HMAC-SHA256 认证 |
 | VERSIONMISMATCH / DEVICETYPEMISMATCH | 版本或设备类型不匹配，统一后重试 |
 | PEERLINKTYPEMISMATCH | 两端 peer-link 类型不一致，须同为物理或同为 virtual peer-link |
 

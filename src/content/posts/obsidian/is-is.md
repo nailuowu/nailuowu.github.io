@@ -1,12 +1,12 @@
 ---
-title: IS-IS路由协议
-pubDate: 2026-12-25
+title: IS-IS
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, OSPF, BGP, IS-IS, MPLS, IPv6, 拓扑]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/is-is路由协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/is-is.md"
 ---
 
 ### 1. 协议渊源与体系定位
@@ -28,7 +28,6 @@ TCP/IP 成为主流后，IETF 在 RFC 1195 中扩展 IS-IS 以支持 IP 路由�
 IS-IS 与 OSPF 同属链路状态 IGP：直连设备通过 Hello 发现彼此、建立邻接并泛洪链路状态信息，区域内每台设备持有相同的数据库并各自运行 SPF 计算最短路径树，因此区域内无环、拓扑变化触发式收敛。差异主要来自分层方式、标识体系、封装层次与扩展路径，这些差异决定了两者在规模与适用场景上的分野。
 
 ---
-
 ### 2. NSAP 与 NET 地址体系
 
 #### 2.1 NSAP 的结构
@@ -58,7 +57,6 @@ NET（Network Entity Title）是 SEL 固定为 `00` 的特殊 NSAP，代表设�
 **承载网规划惯例**（HCIE）：NET 建议采用 `aa.bbbb.cccc.dddd.00` 形式，由 Loopback0 映射，例如 `21.231.232.1` → `21.0231.0232.0001.00`；IS-IS 进程号建议与 BGP AS 号保持一致。
 
 ---
-
 ### 3. 两级分层与路由器角色
 
 #### 3.1 三种级别
@@ -71,7 +69,7 @@ NET（Network Entity Title）是 SEL 固定为 `00` 的特殊 NSAP，代表设�
 
 Level-1 路由器无法与 Level-2 路由器建立邻接，必须通过 Level-1-2 接入骨干。所有 Level-2 级别的路由器（含 Level-1-2 的 Level-2 部分）共同组成路由域的骨干网，且**Level-2 路由器必须在物理上连续**，以保证骨干连通。
 
-华为设备缺省全局级别为 Level-1-2，接口缺省级别亦为 Level-1-2；两台 Level-1-2 设备互联时缺省会同时建立 Level-1 与 Level-2 两套邻接。可在接口上用 `isis circuit-level` 限制只建立某一级邻接。运行中改变设备全局级别可能触发进程重启与邻接断连，建议在初始配置时一次确定。
+华为设备缺省全局级别为 Level-1-2，接口缺省级别亦为 Level-1-2；两台 Level-1-2 设备互联时缺省会同时建立 Level-1 与 Level-2 两套邻接。可在接口上用 IS-IS 接口级别 限制只建立某一级邻接。运行中改变设备全局级别可能触发进程重启与邻接断连，建议在初始配置时一次确定。
 
 #### 3.2 与 OSPF 区域模型的根本差异
 
@@ -84,7 +82,6 @@ Level-1 路由器无法与 Level-2 路由器建立邻接，必须通过 Level-1-
 | 调整灵活性 | 区域合并/拆分常只需调整链路级别与区域地址 | 改变区域归属涉及 ABR 接口与骨干拓扑 |
 
 ---
-
 ### 4. 网络类型与度量体系
 
 #### 4.1 两种网络类型
@@ -94,7 +91,7 @@ IS-IS 依据接口数据链路层封装自动判定网络类型，仅支持两�
 - **Broadcast（广播）**：典型为 Ethernet，使用 LAN IIH，选举 DIS，组播地址为 `01-80-C2-00-00-14`（Level-1）与 `01-80-C2-00-00-15`（Level-2）；
 - **P2P（点到点）**：典型为 PPP、HDLC，使用 P2P IIH，不选举 DIS，组播地址 `01-80-C2-00-00-15`。
 
-NBMA 网络须配置子接口并把子接口类型指定为 P2P。还可用 `isis circuit-type p2p` 将以太网口模拟为 P2P，并配合忽略对端 IP 检查，使两端不同网段的接口也能建立邻接。大型承载网通常统一将互联接口设为 P2P，以加快收敛并规避 DIS 抢占。
+NBMA 网络须配置子接口并把子接口类型指定为 P2P。还可用 将接口网络类型设为点到点 将以太网口模拟为 P2P，并配合忽略对端 IP 检查，使两端不同网段的接口也能建立邻接。大型承载网通常统一将互联接口设为 P2P，以加快收敛并规避 DIS 抢占。
 
 #### 4.2 Cost 与 narrow / wide 编码
 
@@ -106,7 +103,6 @@ IS-IS 以链路 Cost 累加作为路径度量，越小越优。**缺省接口 Co
 | wide（RFC 3784） | 1～16777214（`maximum` 可设 16777215） | TLV 135（Extended IP Reachability，可携带 sub TLV）、TLV 22（IS Extended Neighbors） | 支持大型网络精细度量、流量工程与段路由 |
 
 ---
-
 ### 5. PDU 结构与 TLV 扩展
 
 #### 5.1 报文组成与通用头部
@@ -155,7 +151,6 @@ LAN IIH 携带 Priority（DIS 优先级，0～127）、LAN ID（DIS System ID + 
 TLV 结构使报文整体框架稳定，协议扩展只需新增 TLV，这是 IS-IS 能够长期演进而不产生版本断裂的技术根基。
 
 ---
-
 ### 6. 邻接建立与 DIS/伪节点
 
 #### 6.1 状态与三次握手
@@ -182,7 +177,6 @@ TLV 结构使报文整体框架稳定，协议扩展只需新增 TLV，这是 IS
 | 邻接关系 | 同一网段同级别**所有路由器两两建邻接**，包括非 DIS 之间 | 仅 DR/BDR 与 DRother Full，DRother 间 2-way |
 
 ---
-
 ### 7. 链路状态数据库同步
 
 #### 7.1 LSP 结构与标志位
@@ -234,7 +228,6 @@ CSNP 列出本端 LSDB 中所有 LSP 摘要，用于判断两端是否一致；P
 收到 LSP 多个实例时的判定顺序：序列号更大者更优；序列号相同则 Remaining Lifetime 为 0s 者最优（用于主动清除）；否则校验和更大者更优；无法比较出优劣则不处理。收到更优或本地没有的 LSP 时：广播网中收录并组播新 LSP；点到点网中收录后先以 PSNP 确认，再向除来源邻居以外的邻居扩散。
 
 ---
-
 ### 8. 路由计算、ATT 与路由渗透
 
 #### 8.1 分级计算
@@ -249,7 +242,7 @@ CSNP 列出本端 LSDB 中所有 LSP 摘要，用于判断两端是否一致；P
 
 问题在于：缺省路由只表达「可以出去」，并不包含区域外目的的真实开销。当 Level-1 到两台 Level-1-2 的内部开销相等时，可能选中全局代价更大的出口。例如经 R2 到某外部网段总代价为 30，经 R3 则为 40，但 Level-1 无法感知差异，存在选错路径的风险。
 
-**路由渗透（Route Leaking）** 用于解决这一问题：由 Level-1-2 把必要的 Level-2 区域间路由按策略引入 Level-1，使 Level-1 获得明细路由后按真实总开销优选出口。实践中应配合 `ip-prefix` 过滤，只渗透确有需要的网段，避免末端区域数据库膨胀。
+**路由渗透（Route Leaking）** 用于解决这一问题：由 Level-1-2 把必要的 Level-2 区域间路由按策略引入 Level-1，使 Level-1 获得明细路由后按真实总开销优选出口。实践中应配合 IP 前缀列表 过滤，只渗透确有需要的网段，避免末端区域数据库膨胀。
 
 #### 8.3 等价路由与负载分担
 
@@ -261,26 +254,24 @@ IS-IS 支持多条等价路径的负载分担（`maximum load-balancing`），�
 
 未配置路由渗透时，R2 与 R3 都在 Level-1 LSP 中置 ATT，R1 因此得到两条内部开销同为 10 的缺省路由。当 R1 访问 `192.168.20.0/24` 时，若选中经 R3 的缺省出口，实际总开销为 `10（R1→R3）+ 10（R3→R5）+ 10（R5→R4）+ 10（R4→网段）= 40`；而若经 R2 绕行 R4、R5，合理路径只需 `10 + 10 + 10 = 30`。R1 无法区分这两条出口，是因为 ATT 缺省只表达「可以经我到达其他区域」，不携带区域外目的的真实距离。
 
-在 R2 上执行 `import-route isis level-2 into level-1 filter-policy ip-prefix 1` 并只放行 `192.168.10.0/24`，在 R3 上对称放行 `192.168.20.0/24` 之后，R1 便能在自己的 Level-1 路由表中看到这两条明细，并按真实累计开销选出对应出口，次优路径随之消除。这个推演也解释了渗透必须配合前缀过滤的原因：若将全部 Level-2 路由无差别引入，Level-1 的数据库规模将失去分层设计的意义。
+在 R2 上执行 按前缀策略把 Level-2 路由渗透进 Level-1 并只放行 `192.168.10.0/24`，在 R3 上对称放行 `192.168.20.0/24` 之后，R1 便能在自己的 Level-1 路由表中看到这两条明细，并按真实累计开销选出对应出口，次优路径随之消除。这个推演也解释了渗透必须配合前缀过滤的原因：若将全部 Level-2 路由无差别引入，Level-1 的数据库规模将失去分层设计的意义。
 
 ---
-
 ### 9. 缺省路由与过载控制
 
 #### 9.1 缺省路由的三种调控方式
 
 | 方式 | 配置位置 | 命令与效果 |
 |---|---|---|
-| 控制 ATT 置位 | Level-1-2 | `attached-bit advertise always \| never`；always 强制置位使 L1 生成缺省，never 抑制置位以缩减 L1 路由表；仅对 Level-1-2 生效，因 ATT 只在 L1 LSP 中置位 |
-| 忽略 ATT 影响 | Level-1 | `attached-bit avoid-learning`；适用于针对特定设备禁止因 ATT 生成缺省路由 |
-| 主动发布缺省 | 任意合适设备 | `default-route-advertise [ always \| match default \| route-policy ] [ cost \| tag ] [ level-1 \| level-1-2 \| level-2 ] [ avoid-learning ]`；不指定级别时默认生成 Level-2 缺省；`avoid-learning` 避免学到其他协议的缺省路由 |
+| 控制 ATT 置位 | Level-1-2 | 强制置位或抑制 ATT：置位使 L1 生成缺省，抑制则缩减 L1 路由表；仅对 Level-1-2 生效，因 ATT 只在 L1 LSP 中置位 |
+| 忽略 ATT 影响 | Level-1 | 禁止因 ATT 生成缺省路由，适用于特定末端设备 |
+| 主动发布缺省 | 任意合适设备 | 按条件主动发布缺省路由并可设置开销或 Tag；不指定级别时默认生成 Level-2 缺省；也可配置本设备不学习其他协议的缺省路由 |
 
 #### 9.2 过载标志位（OL）
 
 设置 OL 位的 LSP 仍会正常泛洪，但其他设备在做 SPF 计算时会避开该节点，即该设备不作为 transit 中转。内存不足时系统自动置位，也可通过 `set-overload` 手工设置并配合 `on-startup` 用于设备启动阶段或计划性维护引流。这一机制使运维人员能够在不中断邻接的前提下把流量从指定设备平滑迁走，但维护结束后必须确认过载位已清除，否则会造成长期绕行。
 
 ---
-
 ### 10. 认证体系
 
 #### 10.1 按保护对象分类
@@ -293,10 +284,9 @@ IS-IS 支持多条等价路径的负载分担（`maximum load-balancing`），�
 
 #### 10.2 认证算法与迁移策略
 
-支持简单明文（simple）、MD5（HMAC-MD5）、随时间轮换的密钥链（keychain）以及 HMAC-SHA256。区域与路由域认证还可对 SNP 与 LSP 分别控制发送与接收检查：`snp-packet send-only` 表示产生的 LSP/SNP 均带认证、只检查收到的 LSP；`snp-packet authentication-avoid` 表示只对 LSP 封装与检查；`all-send-only` 表示只发送带认证的报文而不检查接收。接口认证支持 `send-only`（仅发送带认证的 Hello，不校验接收），便于在业务不中断的前提下分批升级口令。认证不匹配会在 `display isis error` 中体现为 Bad Authentication 计数增长。
+支持简单明文（simple）、MD5（HMAC-MD5）、随时间轮换的密钥链（keychain）以及 HMAC-SHA256。区域与路由域认证还可对 SNP 与 LSP 分别控制发送与接收检查：仅控制 SNP 发送方向 表示产生的 LSP/SNP 均带认证、只检查收到的 LSP；`snp-packet authentication-avoid` 表示只对 LSP 封装与检查；`all-send-only` 表示只发送带认证的报文而不检查接收。接口认证支持 `send-only`（仅发送带认证的 Hello，不校验接收），便于在业务不中断的前提下分批升级口令。认证不匹配会在 IS-IS 错误统计 中体现为 Bad Authentication 计数增长。
 
 ---
-
 ### 11. 快速收敛与高可靠机制
 
 #### 11.1 计算与扩散加速
@@ -322,7 +312,7 @@ IS-IS 支持多条等价路径的负载分担（`maximum load-balancing`），�
 
 **配套注意事项**：开启 GR 后邻居 Holdtime 若小于 60s 会被自动提升到 60s，导致非 GR 期间真实故障感知变慢，可用 `graceful-restart no-impact-holdtime` 保持原值；`graceful-restart suppress-sa` 用于抑制重启 TLV 的 SA 位，规避重启时旧 LSP 序列号较新引发的暂时黑洞；建议 T3 > T2，否则 GR 可能失败。
 
-#### 11.1 GR 交互时序推演
+#### 11.3 GR 交互时序推演
 
 以双主控设备 R1 发生主备倒换、邻居 R2 作为 Helper 为例，Restarting 过程可按以下时序理解：
 
@@ -334,7 +324,6 @@ IS-IS 支持多条等价路径的负载分担（`maximum load-balancing`），�
 Starting 场景的差异在于设备重启后不保留 FIB，因此 R1 发送 SA=1 的 IIH，请求邻居在自身发布新 LSP 前暂不把与它的邻接关系广播出去，避免其他设备依据旧 LSP 把流量引向尚未恢复的 R1。理解这一时序有助于定位「GR 期间邻居仍重置」或「GR 完成后短暂黑洞」两类问题：前者多因 Helper 未启用 GR 能力或 T1 超时，后者常与 SA 位抑制不足或旧 LSP 序列号未及时刷新有关。
 
 ---
-
 ### 12. LSP 分片扩展与多进程多实例
 
 #### 12.1 LSP 分片扩展
@@ -353,10 +342,9 @@ LSP ID 中分片号仅 1 字节，一个系统 ID 最多产生 256 个 LSP 分�
 一台设备可运行多个 IS-IS 进程，每个进程关联一组接口，协议操作彼此独立、**共用全局路由表**；创建进程时绑定 VPN 实例则形成多实例，使用对应 VPN 的独立路由表，实现协议路由表隔离。
 
 ---
-
 ### 13. IS-IS for IPv6 与多拓扑
 
-#### 13.1  IPv6 支持是 TLV 扩展而非新协议
+#### 13.1 IPv6 支持是 TLV 扩展而非新协议
 
 IS-IS(IPv6) 并非新协议或新版本，仅在原有框架上做简单扩展，IPv4 与 IPv6 路由器之间仍可互通。扩展内容为：在 129 号 TLV（Protocols Supported）中新增 IPv6 的 NLPID（0x8E，IPv4 为 0xCC），发布 IPv6 路由时必须携带；新增 IPv6 Reachability（232）与 IPv6 Interface Address（236）两类 TLV 宣告 IPv6 前缀与接口地址。
 
@@ -366,89 +354,10 @@ IS-IS(IPv6) 并非新协议或新版本，仅在原有框架上做简单扩展�
 
 多拓扑特性让一个 IS-IS 域内运行多个独立的 IP 拓扑（如 IPv4 与 IPv6），按链路支持的协议分别建立拓扑并各自运行 SPF，实现相互屏蔽。核心是 **229 号 TLV（Multi-Topology TLV）**，仅出现在 IIH 与 LSP 的 0 分片中，含 O（Overload）、A（Attach）与 12 bit 的 MT ID 字段：**MT ID = 0 用于标准 IPv4 拓扑，MT ID = 2 预留给 IPv6 拓扑**；配套还有多拓扑中间系统 TLV、多拓扑可达 IPv4/IPv6 前缀 TLV。
 
-配置上，`ipv6 enable topology ipv6` 启用独立 IPv6 拓扑，链路可分别属于不同拓扑；`ipv6 enable topology standard`（缺省）为集成拓扑，要求全网链路拓扑模式一致。接口下再用 `isis ipv6 enable` 与 `isis ipv6 cost` 设定 IPv6 使能与开销。
+配置上，使能独立 IPv6 拓扑 启用独立 IPv6 拓扑，链路可分别属于不同拓扑；使能标准集成拓扑（缺省）为集成拓扑，要求全网链路拓扑模式一致。接口下再用 在接口上使能 IS-IS IPv6 与 IS-IS IPv6 接口开销 设定 IPv6 使能与开销。
 
 ---
-
-### 14. 华为 VRP 配置参考
-
-```text
-# 基础使能与接口参数
-[Huawei] isis 1
-[Huawei-isis-1] network-entity 49.0001.0100.0000.1001.00
-[Huawei-isis-1] is-level level-1-2
-[Huawei-isis-1] cost-style wide
-[Huawei-isis-1] auto-cost enable
-[Huawei-isis-1] bandwidth-reference 100
-[Huawei] interface GigabitEthernet 0/0/0
-[Huawei-GigabitEthernet0/0/0] ip address 10.1.12.1 255.255.255.0
-[Huawei-GigabitEthernet0/0/0] isis enable 1
-[Huawei-GigabitEthernet0/0/0] isis circuit-level level-2
-[Huawei-GigabitEthernet0/0/0] isis cost 10 level-2
-[Huawei-GigabitEthernet0/0/0] isis circuit-type p2p
-[Huawei-GigabitEthernet0/0/0] isis p2p ignore-check
-
-# 缺省路由、渗透与流量控制
-[Huawei-isis-1] attached-bit advertise never
-[Huawei-isis-1] attached-bit avoid-learning
-[Huawei-isis-1] default-route-advertise always level-2
-[Huawei-isis-1] import-route isis level-2 into level-1 filter-policy ip-prefix 1
-[Huawei-isis-1] maximum load-balancing 4
-[Huawei-isis-1] nexthop 10.1.13.3 weight 1
-[Huawei-isis-1] set-overload on-startup 300
-
-# 认证
-[Huawei-GigabitEthernet0/0/0] isis authentication-mode simple cipher Huawei
-[Huawei-isis-1] area-authentication-mode md5 cipher Huawei
-[Huawei-isis-1] domain-authentication-mode hmac-sha256 key-id 1
-
-# 高级特性与 IPv6
-[Huawei-isis-1] flash-flood 5 10
-[Huawei-isis-1] lsp-fragments-extend mode-2 level-1-2
-[Huawei-isis-1] virtual-system 0000.0000.0010
-[Huawei-isis-1] graceful-restart
-[Huawei-isis-1] graceful-restart no-impact-holdtime
-[Huawei-isis-1] graceful-restart suppress-sa
-[Huawei-isis-1] ipv6 enable topology ipv6
-[Huawei-GigabitEthernet0/0/0] isis ipv6 enable 1
-[Huawei-GigabitEthernet0/0/0] isis ipv6 cost 20 level-2
-
-# 常用验证
-display isis peer [ verbose ]
-display isis lsdb [ <lsp-id> verbose ]
-display isis route
-display isis interface [ verbose ]
-display isis error
-display isis graceful-restart status [ level-1 | level-2 ]
-display ip routing-table protocol isis
-display ipv6 routing-table protocol isis
-```
-
-#### 14.1 IPv6 双栈多拓扑配置逻辑示例
-
-假设全网运行 IS-IS Level-2，要求 IPv4 与 IPv6 分别计算拓扑，且 IPv6 业务优选与 IPv4 不同的路径。配置逻辑如下：
-
-```text
-# R1：IPv4 基础配置 + 独立 IPv6 拓扑
-[Huawei] isis 1
-[Huawei-isis-1] is-level level-2
-[Huawei-isis-1] network-entity 49.0001.0000.0000.0001.00
-[Huawei-isis-1] cost-style wide
-[Huawei-isis-1] ipv6 enable topology ipv6
-[Huawei] interface GigabitEthernet 0/0/1
-[Huawei-GigabitEthernet0/0/1] ip address 10.1.12.1 255.255.255.0
-[Huawei-GigabitEthernet0/0/1] ipv6 address 2001:db8:12::1/64
-[Huawei-GigabitEthernet0/0/1] isis enable 1
-[Huawei-GigabitEthernet0/0/1] isis ipv6 enable 1
-[Huawei-GigabitEthernet0/0/1] isis cost 10 level-2
-[Huawei-GigabitEthernet0/0/1] isis ipv6 cost 20 level-2
-```
-
-其中 `cost-style wide` 为 IPv4 与 IPv6 提供足够的度量空间；`ipv6 enable topology ipv6` 使 IPv6 使用 MT ID=2 的独立拓扑，与 MT ID=0 的 IPv4 拓扑各自运行 SPF；接口下分别为 IPv4 与 IPv6 指定不同开销，即可让两套业务沿不同链路转发。若全网希望 IPv4/IPv6 共用同一拓扑，则改为 `ipv6 enable topology standard`，但必须保证所有链路的拓扑模式一致。验证时分别查看 `display ip routing-table protocol isis` 与 `display ipv6 routing-table protocol isis`，对照两张路由表的下一跳确认路径分离是否生效；再用 `display isis lsdb verbose` 检查 LSP 中是否携带 229 号多拓扑 TLV 与 232/236 号 IPv6 TLV。
-
----
-
-### 15. 分层排障与典型故障
+### 14. 分层排障与典型故障
 
 按「接口与 NET → 邻接 → 数据库 → 路由与缺省 → 错误统计」顺序逐层排查。
 
@@ -456,19 +365,18 @@ display ipv6 routing-table protocol isis
 |---|---|
 | 邻接无法建立 | NET 区域地址不一致（L1）、System ID 冲突、Level 或接口 Level 不兼容、认证不匹配、网络类型不一致、链路不通 |
 | 邻接频繁震荡 | 链路质量差、Holding Time 过短、CPU 过载导致 Hello 延迟、认证口令不一致、GR 调整 Holdtime 后故障感知变慢 |
-| Level-1 无法访问区域外 | Level-1-2 未置 ATT（`attached-bit advertise never`）、Level-1 配置 `attached-bit avoid-learning`、Level-2 骨干不连续 |
+| Level-1 无法访问区域外 | Level-1-2 未置 ATT（抑制 ATT 置位）、Level-1 配置 禁止因 ATT 生成缺省路由、Level-2 骨干不连续 |
 | Level-1 出口次优 | 仅依赖 ATT 缺省路由，需按需配置路由渗透并过滤 |
 | 流量绕开某设备 | 手工或内存不足触发 OL 过载位，SPF 跳过该节点 |
 | DIS 频繁变化 | 广播网中更高优先级设备加入触发抢占，或 DIS Hello 异常 |
 | 路由表异常膨胀 | 区域划分过大、路由渗透未过滤、wide/narrow 与汇总策略不匹配 |
 | 主备倒换中断 | 未启用 GR、Helper 不支持、T3 ≤ T2 导致 GR 失败 |
-| 认证错误计数增长 | 两端 simple/md5/keychain 类型或口令不一致，检查 `display isis error` 中 Bad Authentication |
+| 认证错误计数增长 | 两端 simple/md5/keychain 类型或口令不一致，检查 IS-IS 错误统计 中 Bad Authentication |
 
 ---
+### 15. 与 OSPF 的对比及承载网选型
 
-### 16. 与 OSPF 的对比及承载网选型
-
-#### 16.1 协议机制对照
+#### 15.1 协议机制对照
 
 | 维度 | IS-IS | OSPF |
 |---|---|---|
@@ -486,7 +394,7 @@ display ipv6 routing-table protocol isis
 | 高可靠 | GR（211 Restart TLV、T1/T2/T3） | GR（Grace-LSA/Type9）、NSR |
 | IPv6 | TLV 扩展，原协议互通 | 需独立 OSPFv3 |
 
-#### 16.2 承载网 IGP 选型（HCIE 广域承载）
+#### 15.2 承载网 IGP 选型（HCIE 广域承载）
 
 | 维度 | IS-IS | OSPF | 说明 |
 |---|---|---|---|
@@ -498,8 +406,7 @@ display ipv6 routing-table protocol isis
 **结论**：大型企业广域承载网优先选用 IS-IS 作为 IGP，典型部署为「全网一个进程、端到端 Level-2」；IGP 仅发布互联接口与管理地址，业务路由交由 BGP。进程号建议与 BGP AS 号一致，NET 由 Loopback0 映射，互联接口统一设为 P2P。Metric 规划原则为：接入层链路优于汇聚层、汇聚层优于核心层；DC 间链路优于分支到 DC 链路；独立 RR 到核心 P 设备的 Metric 设最大（RR 只反射路由不转发数据）。
 
 ---
-
-### 17. 典型应用与规划建议
+### 16. 典型应用与规划建议
 
 1. **运营商与大型企业广域承载网**：单进程端到端 Level-2 简化骨干，配合层次化 Cost、BFD、FRR 与 GR 实现高可靠；IGP 与 BGP 职责分离。
 2. **SR-MPLS / SRv6 骨干**：依赖 IS-IS 的 TLV 扩展发布段标识与拓扑信息，是承载网 IGP 的主流选择。
@@ -508,7 +415,7 @@ display ipv6 routing-table protocol isis
 
 **关键规划纪律**：Level-2 骨干必须物理连续；按角色显式设定全局与接口 Level；NET 的区域地址与 System ID 统一规划且全域唯一；出口次优风险通过路由渗透加前缀过滤治理；DIS 抢占与伪节点重建需纳入广播网稳定性评估；大规模或承载段路由场景启用 wide 度量并提前设计；GR、OL 位、分片扩展模式都要结合全网设备能力与维护流程统筹。
 
-#### 17.1 承载网 IGP 规划示例
+#### 16.1 承载网 IGP 规划示例
 
 一家企业构建跨多地的广域承载网，核心与汇聚层共数十台 P/PE 设备，计划承载 MPLS 与 SRv6 业务，并运行 BGP 传递业务路由。可采用的 IGP 规划要点如下：
 

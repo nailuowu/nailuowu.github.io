@@ -1,12 +1,12 @@
 ---
-title: OSPFv3路由协议
-pubDate: 2026-12-25
+title: OSPFv3
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, OSPF, IPv6, 拓扑]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/ospfv3路由协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/ospfv3.md"
 ---
 
 ### 1. 协议定位与设计动因
@@ -29,7 +29,6 @@ OSPFv2 的报文、邻居标识与 LSA 内容都与 IPv4 子网紧密绑定：�
 | 地址承载 | 由 Router/Network LSA 附带网段 | 新增 Link-LSA 与 Intra-Area-Prefix-LSA 专门承载前缀 |
 
 ---
-
 ### 2. 运行基础：链路、实例与标识体系
 
 #### 2.1 基于链路而非网段
@@ -48,7 +47,6 @@ OSPFv3 报文头新增 1 字节 **Instance ID**（0～255）。一个物理接�
 - **链路本地地址**：除虚连接外，OSPFv3 在所有接口上以关联接口的 `FE80::/10` 地址作为协议报文源地址，并以对端链路本地地址作为路由下一跳。其好处是协议运行不依赖全球单播地址是否已规划或配置；虚连接因跨越非直连链路，必须使用全球单播地址或站点本地地址作为源地址。链路本地地址的具体取值只在 Link-LSA 中通告。
 
 ---
-
 ### 3. 报文体系与邻接建立
 
 #### 3.1 报文封装与通用头
@@ -80,7 +78,6 @@ Options 字段中与 IPv6 运行直接相关的位包括：
 OSPFv3 自身报文中不再定义认证字段，认证职责交由网络层与报文尾部承担：一是利用 IPv6 的 IPSec 安全关联对 OSPFv3 报文做认证或加密；二是通过 Hello Options 中的 AT 位协商启用认证尾部，在报文末尾附加认证数据。工程部署时须保证区域内所有设备选用一致的认证方式，否则邻接会停滞在 Init 或 ExStart 阶段。
 
 ---
-
 ### 4. LSA 体系：拓扑与编址分离
 
 #### 4.1 LSA 头部与泛洪范围编码
@@ -118,7 +115,6 @@ OSPFv3 的路由计算仍分两步：第一阶段仅使用 Router-LSA 与 Networ
 这种「拓扑 LSA 不谈地址、前缀 LSA 不谈拓扑」的分工，使接口 IPv6 前缀变更只需重发 Intra-Area-Prefix-LSA 与 Link-LSA，避免波及最短路径树。
 
 ---
-
 ### 5. 与 OSPFv2 的横向对比与工程取舍
 
 | 对比项 | OSPFv2 | OSPFv3 |
@@ -137,51 +133,13 @@ OSPFv3 的路由计算仍分两步：第一阶段仅使用 Router-LSA 与 Networ
 在双栈网络中，OSPFv2 与 OSPFv3 通常并行部署、各自独立维护进程与 LSDB，互不干扰；这既保留了 IPv4 Present 业务的稳定性，又为 IPv6 演进提供了独立调节 Cost、区域与收敛参数的空间。
 
 ---
-
-### 6. 华为 VRP 配置速查
-
-```text
-# 使能 IPv6 与全局 Router ID（OSPFv3 必须手工指定）
-ipv6
-ospfv3 1 router-id 1.1.1.1
- area 0.0.0.0
-  # 区域级认证尾部（若启用 AT）或按需路由聚合
-  authentication-mode hmac-sha256 cipher <key>
-
-# 接口视图：绑定实例与区域，接口须已有链路本地地址
-interface GigabitEthernet0/0/0
- ipv6 enable
- ipv6 address 2001:DB8:12::1/64
- ospfv3 1 area 0.0.0.0 instance 1
- ospfv3 cost 10
- ospfv3 dr-priority 100
-
-# 引入外部路由与缺省路由
-ospfv3 1
- import-route static cost 10 type 1
- default-route-advertise
-
-# 验证命令
-display ospfv3 peer
-display ospfv3 interface
-display ospfv3 lsdb
-display ospfv3 lsdb link
-display ospfv3 lsdb intra-prefix
-display ospfv3 routing
-display ipv6 routing-table protocol ospfv3
-```
-
-配置要点：`network` 类的网段宣告方式不再适用于 OSPFv3，需在接口下显式绑定进程与区域；Instance ID 两端必须一致，缺省为 0；若未配置 Router ID，进程无法启动；链路本地地址由 `ipv6 enable` 自动生成，不建议手工改动。
-
----
-
-### 7. 分层排障与典型故障
+### 6. 分层排障与典型故障
 
 | 故障现象 | 常见原因 | 排查与处置 |
 |---|---|---|
-| 邻居停留在 Down | 未配置 Router ID；接口未 `ipv6 enable`；链路本地地址缺失 | 检查 `display ospfv3 interface`，确认 Router ID 与 FE80 地址存在 |
-| 邻居停留在 Init | 两端 Instance ID、Area ID、Hello/Dead 定时器或 Options（E/V6）不一致；IPv6 组播被过滤 | 抓包比对 Hello 报文，核对 `display ospfv3 error` |
+| 邻居停留在 Down | 未配置 Router ID；接口未 接口使能 IPv6；链路本地地址缺失 | 检查 OSPFv3 接口信息，确认 Router ID 与 FE80 地址存在 |
+| 邻居停留在 Init | 两端 Instance ID、Area ID、Hello/Dead 定时器或 Options（E/V6）不一致；IPv6 组播被过滤 | 抓包比对 Hello 报文，核对 OSPFv3 错误统计 |
 | 邻居停滞 ExStart/Exchange | MTU 不匹配导致 DD 报文交互失败；认证尾部配置不一致 | 核对接口 IPv6 MTU 与 AT 认证参数 |
-| 邻居 Full 但无 IPv6 路由 | 接口未产生 Intra-Area-Prefix-LSA；V6 位为 0；前缀被 PrefixOptions 的 NU 位排除 | 查 `display ospfv3 lsdb intra-prefix` 与 `display ospfv3 routing` |
+| 邻居 Full 但无 IPv6 路由 | 接口未产生 Intra-Area-Prefix-LSA；V6 位为 0；前缀被 PrefixOptions 的 NU 位排除 | 查 Intra-Area-Prefix-LSA 信息 与 OSPFv3 路由表 |
 | 路由下一跳异常 | 误以为下一跳应是全球单播地址；虚连接未按规范使用 GUA 源地址 | 正常下一跳为对端链路本地地址，须与出接口一起查看 |
 | 双栈业务割接震荡 | OSPFv2 与 OSPFv3 共用同一 Cost 规划却未分别验证路径 | 分别检查两张路由表并按协议独立调优 Cost |

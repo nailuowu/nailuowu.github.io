@@ -1,12 +1,12 @@
 ---
-title: NAT协议
-pubDate: 2026-12-25
+title: NAT
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, IPv6, 拓扑]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/nat协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/nat.md"
 ---
 
 ### 1. 产生背景与基本原理
@@ -25,45 +25,40 @@ NAT 的核心维护对象是一张**映射表（会话表）**，记录转换前
 映射条目通常由首包触发创建，并设置老化时间；一段时间无流量后自动删除以回收公网地址并降低安全隐患。若 NAT 设备并非出口设备，还需把回程流量引导到 NAT 设备上：设备会为地址池中的地址自动生成 `/32` 的 **UNR（User Network Route，用户网络路由）** 主机路由，再通过路由协议引入并发布，使上游把回程流量送往 NAT 设备。
 
 ---
-
 ### 2. 静态 NAT
 
 静态 NAT 在私网地址与公网地址之间建立**固定一对一映射**，支持双向主动互访：内网主机访问公网时源地址转换为对应的公网地址；外部主机访问该公网地址时目的地址被转换为对应的私网地址。由于一对地址长期占用，公网地址利用率低，但适用于需要从公网稳定访问且要求地址固定的少量内部服务器，或需要建立双向 VPN/业务的场景。
 
-华为 VRP 可在接口视图下直接配置 `nat static global <public> inside <private>`，或在系统视图下配置后在接口下执行 `nat static enable` 激活。
+华为 VRP 可在接口视图下直接配置 静态 NAT 映射，并需在接口上激活。
 
 ---
-
 ### 3. 动态 NAT（No-PAT）
 
 静态 NAT 一对一固定占用，即使主机离线也浪费公网地址。动态 NAT 引入**地址池**：把可用的公网地址组成池，每个地址标记为 `Not Use` 或 `In Use`。内网主机首次访问公网时从池中选择一个空闲地址临时分配，标记为 `In Use`，并生成临时映射表；会话结束或老化后回收地址、恢复 `Not Use`。
 
-动态 NAT 的 `no-pat` 模式**只转换 IP 地址、不转换端口**，转换关系仍是 1:1，因此同一时刻可上网的内网主机数不超过地址池容量，并不能提高地址复用率。配置需三步：创建地址池 `nat address-group`、用基本 ACL 匹配允许转换的私网源地址、接口下 `nat outbound <acl> address-group <group> no-pat`。
+动态 NAT 的 `no-pat` 模式**只转换 IP 地址、不转换端口**，转换关系仍是 1:1，因此同一时刻可上网的内网主机数不超过地址池容量，并不能提高地址复用率。配置需三步：创建公网地址池、用基本 ACL 匹配允许转换的私网源地址、在出接口启用基于地址池的 No-PAT 转换。
 
 ---
-
 ### 4. NAPT 与 Easy-IP
 
 #### 4.1 NAPT
 
 NAPT（Network Address and Port Translation）在转换 IP 的同时**转换传输层端口号**，把不同私网 `[私网IP:源端口]` 映射到同一公网 `[公网IP:不同源端口]`，实现 1:n 复用，大幅提升公有地址利用率。TCP/UDP 端口范围为 0～65535，单个公网地址可承载的并发会话有限；结合地址池后，可把私网会话分散映射到池内多个公网地址以支撑更大规模。
 
-转发推演：内网 `192.168.1.1:10321` 访问 `200.1.2.3:80`，NAPT 选池内 `122.1.2.2`，把源改为 `122.1.2.2:1025` 并记录 `[192.168.1.1:10321 ↔ 122.1.2.2:1025]`；回包目的为 `122.1.2.2:1025`，查表还原目的为 `192.168.1.1:10321`，送达原主机。接口配置 `nat outbound <acl> address-group <group>`（不带 `no-pat`）即启用 NAPT。
+转发推演：内网 `192.168.1.1:10321` 访问 `200.1.2.3:80`，NAPT 选池内 `122.1.2.2`，把源改为 `122.1.2.2:1025` 并记录 `[192.168.1.1:10321 ↔ 122.1.2.2:1025]`；回包目的为 `122.1.2.2:1025`，查表还原目的为 `192.168.1.1:10321`，送达原主机。在出口启用基于地址池的 NAPT 转换（同时转换地址与端口）即可。
 
 #### 4.2 Easy-IP
 
-Easy-IP 的转换原理与 NAPT 相同，但**没有地址池概念**，直接复用出口接口的 IP 地址作为转换后的公网地址。它适用于通过 DHCP 或 PPPoE 拨号动态获取公网地址、没有固定公网地址池的中小型企业或分支出口，配置最简：`nat outbound <acl>` 即可。
+Easy-IP 的转换原理与 NAPT 相同，但**没有地址池概念**，直接复用出口接口的 IP 地址作为转换后的公网地址。它适用于通过 DHCP 或 PPPoE 拨号动态获取公网地址、没有固定公网地址池的中小型企业或分支出口，配置最简，只需在出口启用基于接口地址的 Easy-IP 转换即可。
 
 ---
-
 ### 5. NAT Server（内网服务器发布）
 
 静态 NAT 把整个主机映射到公网，而 **NAT Server** 只把内网服务器的「私网地址 + 服务端口」与「公网地址 + 端口」做静态一对一映射，供外部主机主动访问。外网主机访问 `[公网地址:端口]` 时，NAT 设备按映射表改写目的 IP 与目的端口；服务器回包时再按会话表反向改写源 IP 与源端口，使回包看起来来自对外发布的公网地址。
 
-例如 `nat server protocol tcp global 122.1.2.1 www inside 192.168.1.10 8080` 把公网 80 端口映射到内网服务器 8080 端口，既隐藏真实服务端口，又允许一台公网地址的不同端口发布不同内网服务。NAT Server 也常与出口安全策略、NAT ALG 配合，保障 FTP、SIP 等多通道应用正常穿透。
+例如 把公网 122.1.2.1 的 TCP 80 端口映射到内网 192.168.1.10 的 8080 端口 把公网 80 端口映射到内网服务器 8080 端口，既隐藏真实服务端口，又允许一台公网地址的不同端口发布不同内网服务。NAT Server 也常与出口安全策略、NAT ALG 配合，保障 FTP、SIP 等多通道应用正常穿透。
 
 ---
-
 ### 6. NAT 类型与穿透特性
 
 按外部主机访问映射表的方式，NAPT 可划分为四类，反映「安全强度」与「P2P 穿透友好度」的权衡：
@@ -78,7 +73,6 @@ Easy-IP 的转换原理与 NAPT 相同，但**没有地址池概念**，直接�
 其中内部 Tuple 指私网 IP + 端口，外部 Tuple 指转换后的公网 IP + 端口，目标 Tuple 指外部主机的 IP + 端口。在 IPsec NAT-T、IVI、NAT64 等场景中，理解映射表与会话过滤逻辑是排查互通问题的关键。
 
 ---
-
 ### 7. 与 IPv6 演进中的转换技术对比
 
 | 技术 | 转换方向 | 核心机制 | 典型用途 |
@@ -89,42 +83,11 @@ Easy-IP 的转换原理与 NAPT 相同，但**没有地址池概念**，直接�
 | NAT66 | IPv6→IPv6 | IPv6 源地址转换 | 多 ISP 出口的 IPv6 源地址改写 |
 
 ---
-
-### 8. 华为 VRP 配置参考
-
-```text
-# 静态NAT
-nat static global 122.1.2.1 inside 192.168.1.1
-
-# 动态NAT（No-PAT，1:1 地址池）
-nat address-group 1 122.1.2.1 122.1.2.3
-acl 2000
- rule permit source 192.168.1.0 0.0.0.255
-interface GigabitEthernet0/0/1
- nat outbound 2000 address-group 1 no-pat
-
-# NAPT（带地址池，转换地址+端口）
-interface GigabitEthernet0/0/1
- nat outbound 2000 address-group 1
-
-# Easy-IP（直接使用接口地址）
-interface GigabitEthernet0/0/1
- nat outbound 2000
-
-# NAT Server 发布内网 Web 服务
-interface GigabitEthernet0/0/1
- nat server protocol tcp global 122.1.2.1 www inside 192.168.1.10 8080
-```
-
-验证命令：`display nat session`、`display nat static`、`display nat server`、`display nat address-group`、`display ip routing-table protocol unr`。
-
----
-
-### 9. 分层排障
+### 8. 分层排障
 
 | 现象 | 排查方向 |
 |---|---|
-| 内网无法访问公网 | 出口缺少 `nat outbound` 或 ACL 未匹配私网源地址；公网路由或默认路由缺失；NAT 地址池耗尽 |
+| 内网无法访问公网 | 出口未启用出向 NAT 转换或 ACL 未匹配私网源地址；公网路由或默认路由缺失；NAT 地址池耗尽 |
 | 能解析域名但打不开网页 | 会话表未建立或快速老化；DNS/HTTP ALG 异常；安全策略拦截 |
 | 外部无法访问内网服务器 | 未配置 NAT Server 或静态映射；协议/端口号映射错误；出口安全策略未放行；回程路由未指向 NAT 设备 |
 | 部分应用（FTP/SIP）不通 | 多通道协议载荷中携带地址端口，需启用相应 NAT ALG 否则数据通道地址无法转换 |

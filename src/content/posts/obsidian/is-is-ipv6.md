@@ -1,12 +1,12 @@
 ---
-title: IS-IS IPv6路由协议
-pubDate: 2026-12-25
+title: IS-IS-IPv6
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, OSPF, IS-IS, IPv6, 拓扑]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/is-is-ipv6路由协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/is-is-ipv6.md"
 ---
 
 ### 1. 协议定位：扩展而非新协议
@@ -26,7 +26,6 @@ IS-IS 最初面向 OSI 网络设计，其报文采用「通用头 + 特定头 + 
 | IPv6 Reachability TLV | 236（`0xEC`） | 在 LSP 中通告 IPv6 可达前缀与度量、标志位 |
 
 ---
-
 ### 2. TLV 与 NLPID 细节
 
 #### 2.1 129 号 TLV 与 NLPID 142
@@ -55,7 +54,6 @@ IS-IS 最初面向 OSI 网络设计，其报文采用「通用头 + 特定头 + 
 U 位在 Level-1/Level-2 路由渗透与多级组网中承担防环职责；X 位帮助区分内部前缀与外部引入前缀，便于策略匹配。
 
 ---
-
 ### 3. 单拓扑的缺陷与多拓扑（MT）机制
 
 #### 3.1 为什么单拓扑不够用
@@ -79,7 +77,6 @@ IS-IS 多拓扑（Multi-Topology，MT）允许在同一个自治域内维护多�
 与多拓扑配套的还有多拓扑中间系统 TLV（MT-ISN，222）、多拓扑可达 IPv4 前缀 TLV（235）与多拓扑可达 IPv6 前缀 TLV（237）。华为设备当前主要配置与讲解 229 号 TLV，用于在 IIH 与 LSP 0 分片中传播拓扑归属，从而驱动分离的 SPF 计算。
 
 ---
-
 ### 4. 与集成 IS-IS 共有机制的继承关系
 
 IS-IS(IPv6) 完整继承集成 IS-IS 的全部基础机制，不因地址族扩展而改变：
@@ -97,7 +94,6 @@ IS-IS(IPv6) 完整继承集成 IS-IS 的全部基础机制，不因地址族扩�
 需要注意，IS-IS 邻居关系的建立本身不依赖 IP 地址，而是基于 CLNP/网络层协议与 NET 交互，因此引入 IPv6 不会改变邻居状态机；变化仅体现在 IIH 与 LSP 携带的 TLV 内容以及 SPF 拓扑的划分上。
 
 ---
-
 ### 5. 单拓扑与多拓扑的选型对照
 
 | 场景 | 推荐模式 | 理由 |
@@ -108,55 +104,16 @@ IS-IS(IPv6) 完整继承集成 IS-IS 的全部基础机制，不因地址族扩�
 | 用 IPv4 骨干连接 IPv6 孤岛 | topology ipv6 配合隧道/过渡 | 单拓扑无法解决，多拓扑提供逻辑隔离基础 |
 | 现网升级、设备能力参差 | 先 standard 验证再切 ipv6 | 逐步演进，减少一次性改造风险 |
 
-华为 VRP 中 `ipv6 enable topology { ipv6 | standard }` 的**缺省参数为 standard**，即集成拓扑；若选择 `ipv6`，网络中所有相关设备须保持一致的多拓扑配置，并确认接口分别加入到正确的拓扑中。
+华为 VRP 中使能 IS-IS IPv6 时**缺省采用 standard 集成拓扑模式**，即集成拓扑；若选择 `ipv6`，网络中所有相关设备须保持一致的多拓扑配置，并确认接口分别加入到正确的拓扑中。
 
 ---
-
-### 6. 华为 VRP 配置速查
-
-```text
-# 进程视图：使能 IPv6 并选择拓扑模式
-isis 1
- is-level level-2
- network-entity 49.0001.0000.0000.0001.00
- ipv6 enable topology ipv6        # 或 standard（缺省）
-
-# 接口视图：分别使能 IPv4/IPv6 并独立设置开销
-interface GigabitEthernet0/0/1
- ipv6 enable
- ipv6 address 2001:DB8:12::1/64
- isis enable 1
- isis cost 10 level-2
- isis ipv6 enable 1
- isis ipv6 cost 40 level-2
-
-interface GigabitEthernet0/0/2
- ipv6 enable
- ipv6 address 2001:DB8:13::1/64
- isis enable 1
- isis cost 40 level-2
- isis ipv6 enable 1
- isis ipv6 cost 10 level-2
-
-# 验证命令
-display isis interface
-display isis peer
-display isis lsdb
-display isis route ipv6
-display ipv6 routing-table protocol isis
-```
-
-上例通过为 IPv4 与 IPv6 设置相反的接口 Cost，使两个协议栈在同一物理网络上选出不同路径，直观体现多拓扑独立 SPF 的效果。若在同一链路上同时使能 `isis enable` 与 `isis ipv6 enable` 但进程使用 `topology standard`，则两套协议共用 Cost 与最短路径树。
-
----
-
-### 7. 分层排障
+### 6. 分层排障
 
 | 故障现象 | 常见原因 | 排查思路 |
 |---|---|---|
-| IPv4 邻接正常但无 IPv6 路由 | 未配置 NLPID 142；接口未 `isis ipv6 enable`；未发布 IPv6 前缀 | 检查 LSP 中是否含 129/232/236 号 TLV，核对 `display isis interface` |
+| IPv4 邻接正常但无 IPv6 路由 | 未配置 NLPID 142；接口未 在接口上使能 IS-IS IPv6；未发布 IPv6 前缀 | 检查 LSP 中是否含 129/232/236 号 TLV，核对 IS-IS 接口信息 |
 | IPv6 路由下一跳不可达 | 邻居接口的 IPv6 地址未通过 232 号 TLV 传播，或链路本地地址配置异常 | 核对 IIH 中的 232 号 TLV 与接口 IPv6 配置 |
-| 双栈设备出现 IPv6 丢包 | 使用 standard 集成拓扑，路径经过不支持 IPv6 的中间节点 | 切换为 `topology ipv6` 并确认全网 MT 配置一致 |
-| 多拓扑切换后路由震荡 | 部分设备 MT ID 配置不一致，或 LSP 0 分片未携带 229 号 TLV | 逐跳核对 `display isis lsdb` 中的 MT ID 与拓扑归属 |
-| Cost 调整未生效 | 修改的是 IPv4 Cost 而非 `isis ipv6 cost`；开销类型 narrow/wide 不匹配 | 分别检查两套 Cost 与全局 `cost-style` |
+| 双栈设备出现 IPv6 丢包 | 使用 standard 集成拓扑，路径经过不支持 IPv6 的中间节点 | 切换为独立 IPv6 拓扑模式并确认全网 MT 配置一致 |
+| 多拓扑切换后路由震荡 | 部分设备 MT ID 配置不一致，或 LSP 0 分片未携带 229 号 TLV | 逐跳核对 IS-IS LSDB 中的 MT ID 与拓扑归属 |
+| Cost 调整未生效 | 修改的是 IPv4 Cost 而非 IS-IS IPv6 接口开销；开销类型 narrow/wide 不匹配 | 分别检查两套 Cost 与全局 开销类型 |
 | IPv6 前缀被误判为外部路由 | 236 号 TLV 的 X 位置位，来源为 import-route | 检查重发布策略与前缀过滤 |

@@ -1,12 +1,12 @@
 ---
-title: MPLS协议
-pubDate: 2026-12-25
+title: MPLS
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, OSPF, BGP, IS-IS, MPLS, LDP, IPv6]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/mpls协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/mpls.md"
 ---
 
 ### 1. 协议定位与演进背景
@@ -22,7 +22,6 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 MPLS 把「路由决策」与「数据转发」分离：控制平面利用 IP 路由协议与标签分发协议预先建立好标签交换路径（LSP），转发平面沿 LSP 按标签执行简单操作。这种「一次分类、沿途标签交换」的模型，使网络能够在不改动客户 IP 地址规划的前提下承载隔离的私网业务，也成为后来 MPLS VPN、MPLS TE 与 SR-MPLS 的基础。
 
 ---
-
 ### 2. 体系结构与核心术语
 
 #### 2.1 设备角色与域
@@ -56,7 +55,6 @@ MPLS 把「路由决策」与「数据转发」分离：控制平面利用 IP �
 两平面通过 **Tunnel ID** 关联：系统给每条隧道分配 32 位本地有效的 Tunnel ID，FIB、ILM、NHLFE 表项借它串联，使上层应用（如 VPN、路由管理）获得统一隧道接口。
 
 ---
-
 ### 3. 标签格式与标签栈
 
 #### 3.1 MPLS 标签头部（32 bit）
@@ -85,7 +83,6 @@ MPLS 头部插入在二层帧头与 IP 头部之间，封装 MPLS 时以太网 T
 MPLS 支持嵌套多层标签，形成**标签栈**。靠近二层头部的为栈顶（S=0），靠近 IP 头部的为栈底（S=1）。在 BGP/MPLS IP VPN 中，内层（栈底）标签区分私网 VPN，外层（栈顶）标签承载公网隧道，P 设备只处理外层标签，PE 负责内层标签。
 
 ---
-
 ### 4. 标签操作与完整转发流程
 
 #### 4.1 三种标签操作
@@ -96,7 +93,7 @@ MPLS 支持嵌套多层标签，形成**标签栈**。靠近二层头部的为�
 | **Swap** | Transit LSR | 按标签转发表用下游分配的标签替换栈顶标签 |
 | **Pop** | Egress 或倒数第二跳 | 剥离栈顶标签；若 S=1 则按内层 IP 转发，若 S=0 则继续按下一层标签处理 |
 
-#### 4.2三类关键转发表项
+#### 4.2 三类关键转发表项
 
 - **FTN（FEC-to-NHLFE）**：仅存在于 Ingress，把 FEC 映射到 NHLFE，供进入 MPLS 域的 IP 报文使用；
 - **NHLFE（Next Hop Label Forwarding Entry）**：存在于 Ingress 与 Transit，记录 Tunnel ID、出接口、下一跳、出标签及标签操作；
@@ -111,7 +108,6 @@ MPLS 支持嵌套多层标签，形成**标签栈**。靠近二层头部的为�
 **LSP 建立原则**：FEC 对应路由必须存在于 LSR 的 IP 路由表中，否则标签转发表项不生效；上游出标签必须等于下游入标签，逐跳拼接形成完整 LSP。由于标签转发表决定了转发动作，建立标签转发表的过程本质上就是建立 LSP。
 
 ---
-
 ### 5. LSP 的建立方式
 
 | 方式 | 建立机制 | 特点与适用 |
@@ -120,7 +116,6 @@ MPLS 支持嵌套多层标签，形成**标签栈**。靠近二层头部的为�
 | 动态 LSP | 由标签分发协议自动分配标签并建立 | 可随拓扑变化动态调整；主要信令包括 **LDP**（标签分发协议，最常用）、**RSVP-TE**（支持带宽预留、链路颜色、显式路径的约束路由）、**MP-BGP**（为 VPN 私网路由与跨域标签路由分配标签） |
 
 ---
-
 ### 6. LDP 协议基础
 
 #### 6.1 定位与基本术语
@@ -143,7 +138,6 @@ LDP（Label Distribution Protocol）是 MPLS 的控制协议，负责 FEC 分类
 LDP 通用头部长 10 字节，含 Version（当前为 1）、PDU Length 与 LDP Identifier（6 字节，即 LDP ID）。消息头中的 U 位决定对未知消息的处理：U=0 时向发送方回送通知，U=1 时忽略。
 
 ---
-
 ### 7. LDP 会话建立与状态机
 
 #### 7.1 发现与传输地址
@@ -160,10 +154,9 @@ LDP 通用头部长 10 字节，含 Version（当前为 1）、PDU Length 与 LD
 | OpenRec | 等待对方 Keepalive；收到后转 Operational |
 | Operational | 会话建立成功，可交换标签映射等通告消息 |
 
-Initialization 协商的参数包括 LDP 版本、标签分发方式、Keepalive 保持定时器、最大 PDU 长度与标签空间。任何状态收到致命错误或 Keepalive 超时均回退 Non-Existent。可用 `display mpls ldp peer` 查看 PeerID、TransportAddress 与会话角色（Active/Passive），`display mpls ldp session` 查看 Status（Operational 为正常）、LAM（标签发布模式）等。
+Initialization 协商的参数包括 LDP 版本、标签分发方式、Keepalive 保持定时器、最大 PDU 长度与标签空间。任何状态收到致命错误或 Keepalive 超时均回退 Non-Existent。可用 LDP 对等体信息 查看 PeerID、TransportAddress 与会话角色（Active/Passive），LDP 会话信息 查看 Status（Operational 为正常）、LAM（标签发布模式）等。
 
 ---
-
 ### 8. LDP 标签发布与管理机制
 
 LDP 通过三个维度决定标签如何分配与保存。**华为设备缺省组合为：DU + Ordered + Liberal**。
@@ -191,12 +184,11 @@ LDP 通过三个维度决定标签如何分配与保存。**华为设备缺省�
 
 #### 8.4 标签分发触发与工作过程
 
-缺省情况下，华为设备仅根据 **32 位主机路由**触发 LDP 建立 LSP，可通过 `lsp-trigger { all | host | ip-prefix <name> | none }` 调整；配置 `all` 会使 LSP 数量庞大、标签资源消耗与收敛变慢，一般不推荐。BGP 路由也可触发 LDP LSP（如 BGP 路由触发 LDP 的场景），但需另行配置。
+缺省情况下，华为设备仅根据 **32 位主机路由**触发 LDP 建立 LSP，可通过 按策略决定哪些路由触发 LSP 建立（全部、主机路由、指定前缀或不触发） 调整；配置 `all` 会使 LSP 数量庞大、标签资源消耗与收敛变慢，一般不推荐。BGP 路由也可触发 LDP LSP（如 BGP 路由触发 LDP 的场景），但需另行配置。
 
 完整工作逻辑可概括为：IGP 先建立路由表与 FIB → LDP 按策略为路由前缀分配标签 → 经会话把标签映射通告给邻居 → 设备把本地标签与邻居通告的标签关联出接口、下一跳形成标签转发表 → 转发标签报文时，**出站标签总取自路由表中到达该目的网络的下一跳（下游）邻居所通告的值**。
 
 ---
-
 ### 9. PHP 与空标签机制
 
 #### 9.1 次末跳弹出（PHP）
@@ -214,7 +206,6 @@ PHP 弹出标签的同时会连带丢失标签中的 EXP/TC 优先级字段，�
 | `non-null` | 正常标签（≥16） | Egress 按普通标签报文处理，需查 ILM 后再弹出 |
 
 ---
-
 ### 10. MPLS VPN 总体架构
 
 #### 10.1 定义与角色
@@ -243,12 +234,11 @@ MPLS VPN 并非单一协议，而是多种技术的协同：**VRF** 负责在 PE
 | **Hub&Spoke** | Spoke 站点互通必须经 Hub 站点集中管控；Hub-PE 通常使用两个 VPN 实例（VPN_in 接收 Spoke、VPN_out 发布给 Spoke）并配合不同 RT |
 
 ---
-
 ### 11. VRF、RD、RT 与地址隔离
 
 #### 11.1 VRF：本地隔离
 
-VRF（Virtual Routing and Forwarding，VPN 实例）在 PE 上为每个 VPN 维护独立的路由转发表，使不同客户即使使用完全相同的私网地址段（如 `192.168.1.0/24`）也不会冲突。接口通过 `ip binding vpn-instance` 绑定到指定实例。但 VRF 只是**本地概念**，无法随路由传递到远端 PE。
+VRF（Virtual Routing and Forwarding，VPN 实例）在 PE 上为每个 VPN 维护独立的路由转发表，使不同客户即使使用完全相同的私网地址段（如 `192.168.1.0/24`）也不会冲突。接口通过 接口绑定 VPN 实例 绑定到指定实例。但 VRF 只是**本地概念**，无法随路由传递到远端 PE。
 
 #### 11.2 RD 与 VPNv4 地址
 
@@ -268,7 +258,6 @@ RT（Route Target，又称 VPN Target）是 BGP 扩展团体属性，格式与 R
 PE 收到 VPNv4 路由后，先按 RT 与本地 VPN 实例做**私网路由交叉**（此步不做优选、也不检查公网隧道是否存在）；随后进行**隧道迭代**，即检查该私网路由的下一跳（通常为对端 PE 的 Loopback/更新源）是否存在可用的公网 LSP，只有迭代成功的路由才能用于指导转发。
 
 ---
-
 ### 12. MPLS VPN 控制平面路由交互
 
 以 CE1 → PE1 → PE2 → CE2 为例，完整路由发布过程包含六个环节：
@@ -286,7 +275,6 @@ PE 收到 VPNv4 路由后，先按 RT 与本地 VPN 实例做**私网路由交�
 - **基于 VPN 实例分配**：整个实例共享一个标签，节约标签与表项资源，华为设备常采用该方式（为去往对端 PE 的路由分配实例标签）。
 
 ---
-
 ### 13. MPLS VPN 数据平面双层标签转发
 
 VPN 报文在公网中携带两层标签：**内层（私网）标签**由 MP-BGP 为 VPN 路由分配，供对端 PE 判定数据所属 VPN；**外层（公网）标签**由 LDP（或 SR-MPLS）为到对端 PE 的隧道分配，供 P 设备沿公网 LSP 转发。P 设备既无 VPN 路由，也只看外层标签。
@@ -303,14 +291,13 @@ VPN 报文在公网中携带两层标签：**内层（私网）标签**由 MP-BG
 这一「控制面 MP-BGP 传路由与私网标签、LDP 建公网隧道；数据面双层标签」的分工，是 MPLS VPN 的核心范式。
 
 ---
-
 ### 14. PE-CE 对接与 OSPF 扩展
 
 #### 14.1 PE-CE 协议选择
 
 PE 与 CE 之间可运行静态路由、OSPF、IS-IS 或 BGP，交互的都是标准 IPv4 路由。
 
-- **EBGP 对接**：PE 上进入 `ipv4-family vpn-instance <name>` 把 CE 设为私网对等体；CE 侧为普通 BGP 配置，无需支持 VRF。若两个站点 CE 使用相同 AS 号，EBGP 会因 AS_Path 重复丢弃路由，可在 PE 上配置 `peer <ip> substitute-as` 用本地 AS 替换站点 AS；但 CE 多归属时该操作可能引发环路，需配合 **SoO（Site of Origin）** 属性防护；
+- **EBGP 对接**：PE 上进入 VPN 实例 IPv4 地址族 把 CE 设为私网对等体；CE 侧为普通 BGP 配置，无需支持 VRF。若两个站点 CE 使用相同 AS 号，EBGP 会因 AS_Path 重复丢弃路由，可在 PE 上配置 AS 号替换 用本地 AS 替换站点 AS；但 CE 多归属时该操作可能引发环路，需配合 **SoO（Site of Origin）** 属性防护；
 - **OSPF 对接**：PE 上必须创建与 VPN 实例绑定的 OSPF 进程，并在 OSPF 与 BGP 之间双向引入路由。
 
 #### 14.2 OSPF VPN 扩展与防环
@@ -332,7 +319,6 @@ PE 与 CE 之间可运行静态路由、OSPF、IS-IS 或 BGP，交互的都是�
 在 Hub&Spoke 中若 Hub-PE 经 IGP 把路由注入 VPN_out 再发布给 Spoke-PE，由于 IGP 路由不携带 AS_Path，Spoke-PE 可能认为从 Hub 回来的路由优于从 Spoke-CE 直连学到的路由，引发撤销与重新发布的持续震荡。工程上通常通过 PE-CE 协议组合选择（如全 EBGP 或合理 RT 规划）规避。
 
 ---
-
 ### 15. 跨域 MPLS L3VPN：Option A/B/C
 
 #### 15.1 跨域问题的本质
@@ -353,7 +339,6 @@ PE 与 CE 之间可运行静态路由、OSPF、IS-IS 或 BGP，交互的都是�
 **选型建议**：跨域 VPN 数量很少时优先考虑 Option A；中大型跨域且流量需经 ASBR 集中管控时选 Option B；跨越多个 AS、追求骨干可扩展性时选 Option C。HCIE 广域承载网材料中亦指出，Option A 适合小型跨域，Option B 适合中大型，Option C 适合多 AS 端到端场景。
 
 ---
-
 ### 16. MPLS TE 与向 SR-MPLS 演进
 
 #### 16.1 MPLS TE
@@ -373,72 +358,20 @@ Segment Routing（SR）把路径编码为有序的段标识（SID）列表，由
 在控制器架构中，**BGP-LS** 负责把 IGP 拓扑、带宽、时延与 SR 信息上送控制器；**BGP SR Policy** 负责下发路径。相比 PCEP（模型不统一、交互复杂）与 NETCONF/YANG（配置下发性能较差），BGP 扩展方案互通性更好，成为大型企业 SR-MPLS 承载网的推荐路径。L3VPN over SR-MPLS BE/TE/Policy 的数据转发与基于 LDP 的 BGP/MPLS IP VPN 类似，只是公网隧道由 SR-MPLS 提供。
 
 ---
-
-### 17. 华为 VRP 配置参考
-
-```text
-# 基础 MPLS 与 LDP
-[Huawei] mpls lsr-id 1.1.1.1
-[Huawei] mpls
-[Huawei-mpls] lsp-trigger host
-[Huawei-mpls] label advertise explicit-null
-[Huawei] mpls ldp
-[Huawei] interface GigabitEthernet 0/0/0
-[Huawei-GigabitEthernet0/0/0] mpls
-[Huawei-GigabitEthernet0/0/0] mpls ldp
-
-# 远端 LDP 会话
-[Huawei] mpls ldp remote-peer RP1
-[Huawei-mpls-ldp-remote-RP1] remote-ip 3.3.3.3
-
-# VPN 实例与接口绑定
-[PE] ip vpn-instance VPNA
-[PE-vpn-instance-VPNA] ipv4-family
-[PE-vpn-instance-VPNA-af-ipv4] route-distinguisher 100:1
-[PE-vpn-instance-VPNA-af-ipv4] vpn-target 1:1 both
-[PE-GigabitEthernet0/0/1] ip binding vpn-instance VPNA
-[PE-GigabitEthernet0/0/1] ip address 192.168.100.2 255.255.255.0
-
-# PE 间 MP-BGP 与 PE-CE 路由
-[PE] bgp 100
-[PE-bgp] peer 3.3.3.3 as-number 100
-[PE-bgp] peer 3.3.3.3 connect-interface LoopBack0
-[PE-bgp] ipv4-family vpnv4
-[PE-bgp-af-vpnv4] peer 3.3.3.3 enable
-[PE-bgp] ipv4-family vpn-instance VPNA
-[PE-bgp-VPNA] peer 192.168.100.1 as-number 65001
-[PE-bgp-VPNA] peer 192.168.100.1 substitute-as
-[PE-bgp-VPNA] import-route ospf 1
-
-# PE-CE OSPF 与验证
-[PE] ospf 1 vpn-instance VPNA
-[PE-ospf-1] import-route bgp
-display mpls ldp peer
-display mpls ldp session
-display mpls lsp
-display bgp vpnv4 all routing-table
-display ip routing-table vpn-instance VPNA
-display mpls ldp error
-```
-
-要点：`mpls lsr-id` 无缺省值，必须手工配置并建议使用 Loopback 地址且全网统一规划；PE 之间必须基于 32 位 Loopback 建立 MP-IBGP 以迭代到隧道；VPN 实例 RD 配置后不可直接修改，需去使能地址族。
-
----
-
-### 18. 分层排障与典型故障
+### 17. 分层排障与典型故障
 
 遵循「IGP 可达 → MPLS/LDP 会话 → LSP 建立 → VPN 路由交叉与迭代 → 数据转发」的顺序排查。
 
 | 现象 | 排查方向 |
 |---|---|
 | LDP 会话无法建立 | 未配置 LSR ID、接口未使能 MPLS/LDP、到对端传输地址无路由、Transport Address 不可达、认证或 Hello 参数不匹配 |
-| LDP 会话 Operational 但无 LSP | `lsp-trigger` 策略未覆盖该前缀、路由非下一跳通告、Ordered 模式下下游未分配标签、LIB 中无有效绑定 |
+| LDP 会话 Operational 但无 LSP | LSP 触发策略 策略未覆盖该前缀、路由非下一跳通告、Ordered 模式下下游未分配标签、LIB 中无有效绑定 |
 | 路由表有私网路由但不可达 | **隧道迭代失败**（到对端 PE 的公网 LSP 缺失）、RT 导入/导出不匹配、RD 冲突、内层标签未分配 |
 | 同一 VPN 不同站点无法互通 | PE-CE 协议配置错误、RT 交叉关系错误、PE 间 MP-IBGP 未建立、跨域方案参数不一致 |
 | 重叠地址客户路由串扰 | VRF 绑定错误、RD 不唯一、RT 规划交叉过宽 |
-| PE-CE 运行 EBGP 学不到路由 | 两端 CE 站点 AS 号相同导致 AS_Path 防环丢弃，需 `substitute-as`；多归属时配合 SoO |
+| PE-CE 运行 EBGP 学不到路由 | 两端 CE 站点 AS 号相同导致 AS_Path 防环丢弃，需 AS 号替换；多归属时配合 SoO |
 | PE-CE 运行 OSPF 出现路由震荡 | 检查 Domain ID、DN 位、VPN Route Tag 是否生效，以及 Hub&Spoke 中 IGP 引入导致的 AS_Path 为空问题 |
-| MPLS QoS 优先级丢失 | 缺省 PHP 弹出标签丢失 EXP/TC，改为 `label advertise explicit-null` |
+| MPLS QoS 优先级丢失 | 缺省 PHP 弹出标签丢失 EXP/TC，改为 显式空标签发布 |
 | 跨域流量中断 | Option A 为每个 VPN 的接口/VRF 未对应；Option B 的 ASBR 未重分发标签 VPNv4；Option C 的端到端 BGP LSP 未建立或 RR 反射异常 |
 
-辅助命令包括 `display mpls ldp session`、`display mpls ldp peer`、`display mpls lsp`、`display bgp vpnv4 all routing-table <prefix>`、`display ip routing-table vpn-instance <name>` 与 `display mpls ldp error`。
+辅助命令包括 LDP 会话信息、LDP 对等体信息、LSP 转发表、VPNv4 路由详情、相关状态与统计信息 与 相关状态与统计信息。

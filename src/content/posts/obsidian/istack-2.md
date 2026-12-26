@@ -1,12 +1,12 @@
 ---
-title: i-Stack
-pubDate: 2026-12-25
+title: iStack
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, VLAN, iStack, 拓扑, Eth-Trunk, VRRP]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/i-stack.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/istack-2.md"
 ---
 
 ### 1. 产生背景与虚拟化价值
@@ -23,7 +23,6 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 | 易扩展 | 可按需增加成员交换机与堆叠带宽，平滑扩容 |
 
 ---
-
 ### 2. 堆叠角色、标识与逻辑端口
 
 #### 2.1 三种角色
@@ -34,7 +33,7 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 | Standby（备交换机） | 唯一 1 台 | 主交换机故障时接替其全部业务 |
 | Slave（从交换机） | 多台 | 负责业务转发，数量越多堆叠转发带宽越大；备机不可用时从机中产生新备机 |
 
-**堆叠优先级**决定角色选举，取值越大越优先，缺省 100。**堆叠 ID（Slot ID）** 唯一标识成员交换机，缺省为 0；接口编号形式变为 `GE<堆叠ID>/0/<端口>`，因此提前规划堆叠 ID 对配置一致性至关重要。新成员加入时若 ID 与已有成员冲突，主交换机从 0 至最大 ID 遍历分配第一个空闲值。
+**堆叠优先级**决定角色选举，取值越大越优先，缺省 100。**堆叠 ID（Slot ID）** 唯一标识成员交换机，缺省为 0；接口编号形式变为 `堆叠成员端口编号`，因此提前规划堆叠 ID 对配置一致性至关重要。新成员加入时若 ID 与已有成员冲突，主交换机从 0 至最大 ID 遍历分配第一个空闲值。
 
 #### 2.2 堆叠逻辑端口与连接方式
 
@@ -45,10 +44,9 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 | 连接方式 | 专用堆叠插卡 + 专用堆叠线缆 | 普通网线/光纤/专用线缆绑定至逻辑堆叠端口 |
 | 特点 | 专用硬件、性能稳定 | 利用业务口，部署灵活，可绑定多物理口 |
 
-**链形 vs 环形拓扑**：成员距离较远时采用链形，但任一堆叠链路故障即导致堆叠分裂，可靠性较低；成员距离较近时推荐环形，单条堆叠链路故障后环变链，堆叠系统仍能正常工作。
+**链形与环形拓扑对比**：成员距离较远时采用链形，但任一堆叠链路故障即导致堆叠分裂，可靠性较低；成员距离较近时推荐环形，单条堆叠链路故障后环变链，堆叠系统仍能正常工作。
 
 ---
-
 ### 3. 堆叠组建四阶段
 
 1. **物理连接**：选择堆叠方式与拓扑，完成堆叠线缆连接；
@@ -73,7 +71,6 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 成员交换机软件版本不必完全一致但须兼容；版本不一致时从/备机自动从 Master 下载系统软件、重启后重新加入。配置文件分两类：**全局配置**（IP、STP、VLAN、SNMP 等）适用于所有成员，新加入成员使用堆叠系统全局配置而不再使用自身配置；**接口配置**与堆叠 ID 绑定，ID 改变时若新 ID 无对应配置则采用缺省配置，有则沿用对应配置。成员离开堆叠后仍保留堆叠相关配置，彻底清除需执行 `reset stack configuration`（会清空槽位号、优先级、保留 VLAN、系统 MAC 切换时间、堆叠口配置等并导致重启）。
 
 ---
-
 ### 4. 成员加入、退出、合并与分裂
 
 | 事件 | 处理机制 |
@@ -88,7 +85,6 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 堆叠系统对外呈现唯一系统 MAC（通常取 Master 的 MAC）与统一 VLANIF IP。分裂后多个堆叠系统同时拥有相同 IP 与 MAC，会导致下游 ARP 表、MAC 地址表错乱。缺省情况下，Master 故障或离开时系统 MAC 延时 **10 分钟**切换，即 10 分钟内两个分裂系统 MAC 相同，冲突风险显著；可通过 `stack timer mac-address switch-delay` 调整切换时间。
 
 ---
-
 ### 5. 多主检测 MAD 与冲突处理
 
 MAD（Multi-Active Detection）用于检测堆叠分裂、处理地址冲突并协助故障恢复。同一堆叠系统中**直连检测与代理检测互斥，不可同时配置**。
@@ -101,7 +97,6 @@ MAD（Multi-Active Detection）用于检测堆叠分裂、处理地址冲突并�
 **冲突处理**：MAD 竞争胜出者处于 **Detect** 状态继续正常工作，失败者处于 **Recovery** 状态，关闭除手动配置的**保留端口**以外的所有物理端口，避免 IP/MAC 冲突。MAD 竞争原则依次为：① 启动完成时间早者胜（时间差在 20 秒内视为相同）；② 堆叠中主交换机优先级高者胜；③ 堆叠系统 MAC 小者胜。故障恢复后，Recovery 侧端口自动恢复，重新加入堆叠。
 
 ---
-
 ### 6. 主备倒换、跨设备链路聚合与平滑升级
 
 **主备倒换**可由命令 `slave switchover` 主动触发或由 Master 故障引发：原备升主、新主重新指定备、原主重启后以 Slave 重新加入。
@@ -111,7 +106,6 @@ MAD（Multi-Active Detection）用于检测堆叠分裂、处理地址冲突并�
 **升级方式**：智能升级（组建或新成员加入时自动同步版本）、传统升级（整堆重启，中断较长）、**平滑升级**（将堆叠划分 active 与 backup 区域，上下行主备链路分别位于两区，先升级 backup 区并把主控权转移，待 active 区升级后重新加入，实现业务不中断）。
 
 ---
-
 ### 7. 集群 CSS 与 CSS2
 
 CSS 是把两台框式交换机虚拟为一台逻辑设备，功能与 iStack 类似，差异在于：
@@ -124,37 +118,7 @@ CSS 是把两台框式交换机虚拟为一台逻辑设备，功能与 iStack �
 集群的 MAD 检测配置方式与堆叠一致。
 
 ---
-
-### 8. 华为 VRP 配置参考
-
-```text
-# iStack：创建逻辑堆叠端口并绑定物理成员口
-interface stack-port 0/1
- port interface gigabitethernet 0/0/23 enable
-interface stack-port 0/2
- port interface gigabitethernet 0/0/24 enable
-stack slot 0 renumber 1                 # 修改堆叠ID，保存并重启后生效
-stack slot 0 priority 200               # 缺省100，越大越优先
-mad detect mode direct                  # 接口视图，直连MAD检测
-# 代理检测：Eth-Trunk视图下 mad detect mode relay；代理设备上 mad relay
-stack timer mac-address switch-delay 0  # 立即切换系统MAC
-slave switchover                        # 主备倒换
-reset stack configuration               # 清除堆叠配置并重启
-
-# CSS 业务口集群
-set css mode lpu                        # 或 css-card
-set css id 1                            # 另一台设为 2
-set css priority 100
-interface css-port 1
- port interface xgigabitethernet 1/0/1 to xgigabitethernet 1/0/2 enable
-css enable                              # 两台均需使能并重启
-```
-
-验证命令：`display stack`、`display stack topology`、`display stack configuration`、`display css status`、`display mad`。
-
----
-
-### 9. 分层排障
+### 8. 分层排障
 
 | 现象 | 排查方向 |
 |---|---|
@@ -166,8 +130,7 @@ css enable                              # 两台均需使能并重启
 | 升级中断时间过长 | 采用传统整堆重启，应改用平滑升级或考虑 M-LAG 独立升级架构 |
 
 ---
-
-### 10. 堆叠与 M-LAG 对比
+### 9. 堆叠与 M-LAG 对比
 
 | 维度 | 堆叠 / CSS | M-LAG（推荐） |
 |---|---|---|

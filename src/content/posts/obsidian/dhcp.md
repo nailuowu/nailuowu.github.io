@@ -1,12 +1,12 @@
 ---
-title: DHCP协议
-pubDate: 2026-12-25
+title: DHCP
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, VLAN]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/dhcp协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/dhcp.md"
 ---
 
 ### 1. 产生背景与协议定位
@@ -16,7 +16,6 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 DHCP 基于 UDP 交互，服务器端口 **67**、客户端端口 **68**。相对于手工配置，其价值体现在统一管理、自动回收与租期机制带来的高地址利用率，以及配合中继实现跨网段集中分配。
 
 ---
-
 ### 2. 报文格式与关键字段
 
 DHCP 报文由固定长度字段与可变长 Options 组成：
@@ -49,7 +48,6 @@ DHCP 报文由固定长度字段与可变长 Options 组成：
 自定义选项中，**Option 82**（中继代理信息选项）常用于记录客户端接入位置：Sub-Option 1 为 Circuit ID（如 VLAN 与二层端口），Sub-Option 2 为 Remote ID（中继设备 MAC），Sub-Option 5 为 Link Selection（中继添加的 IP，供服务器选择对应网段地址池）。**Option 43** 在 WLAN 三层组网中用于向 AP 下发 AC 的 IP 地址，使 AP 能跨越广播域建立 CAPWAP 隧道。
 
 ---
-
 ### 3. 八种报文类型
 
 由 Option 53（Type=53, Length=1, Value=01～08）标识：
@@ -66,7 +64,6 @@ DHCP 报文由固定长度字段与可变长 Options 组成：
 | 8 | INFORM | 客户端已有地址，仅请求其他配置信息 |
 
 ---
-
 ### 4. 首次接入四步交互（DORA）
 
 1. **发现（Discover）**：客户端广播 DHCP DISCOVER，携带 MAC 地址（Chaddr）、参数请求列表（Option 55）与广播标志位；
@@ -77,7 +74,6 @@ DHCP 报文由固定长度字段与可变长 Options 组成：
 **冲突检测**有两个环节：服务器在分配前可先 Ping 探测候选地址，能 Ping 通则另选；客户端获取地址后立即发送**免费 ARP**，若收到响应则发 DHCP DECLINE 通知服务器标记该地址冲突，重新发起申请。
 
 ---
-
 ### 5. 租期管理、续租与地址重用
 
 DHCP 服务器为每个地址设定租期（租约）。客户端在 **T1 = 50% 租期**时以**单播**向原服务器发送 DHCP REQUEST 续租，收到 ACK 则刷新租期；若 T1 未获回应，则在 **T2 = 87.5% 租期**时以**广播**发送 DHCP REQUEST 重绑定，任意一台可用服务器均可回应；若在租期到期前仍无 ACK，客户端必须停止使用该地址并重新 DISCOVER。T1 或 T2 收到 NAK 时同样重新开始申请。客户端不再需要地址时发送 RELEASE 主动释放，服务器保留历史租约记录以便后续优先再分配。
@@ -87,7 +83,6 @@ DHCP 服务器为每个地址设定租期（租约）。客户端在 **T1 = 50% 
 **服务器分配地址优先级**依次为：与客户端 MAC 静态绑定的地址 → 客户端曾使用过的地址 → 地址池中顺序查到的空闲地址 → 超期地址 → 冲突地址（若仍无可用则报错）。地址池中地址状态分为 Used（已用）、Idle（空闲）、Expired（租期已过空闲）、Conflict（冲突）、Disable（不可用）。
 
 ---
-
 ### 6. DHCP 中继（Relay）
 
 DHCP 请求以广播为主，无法跨越广播域，而企业用户常分布在多个网段。DHCP Relay 部署在网关设备上，把广播请求透明转发到远端服务器，并把服务器应答回传客户端，实现集中地址管理。
@@ -101,7 +96,6 @@ DHCP 请求以广播为主，无法跨越广播域，而企业用户常分布在
 - 中继检查回包 Giaddr 是否为自身接口地址（否则丢弃），再依据广播标志位决定广播还是单播交付客户端。
 
 ---
-
 ### 7. DHCP Snooping 与安全防护
 
 DHCP 协议缺乏内建认证，易受仿冒服务器、仿冒报文与地址耗尽攻击。DHCP Snooping 是二层接入设备上的安全特性，通过**信任接口**与**绑定表**防护：
@@ -112,53 +106,11 @@ DHCP 协议缺乏内建认证，易受仿冒服务器、仿冒报文与地址耗
 - 上述安全机制常与 DAI（动态 ARP 检测）、IPSG 联动，构成园区接入层可信访问控制的基础。
 
 ---
-
-### 8. 华为 VRP 配置参考
-
-```text
-dhcp enable
-
-# 方式一：接口地址池
-interface GigabitEthernet0/0/0
- ip address 10.1.1.1 24
- dhcp select interface
- dhcp server dns-list 10.1.1.2
- dhcp server excluded-ip-address 10.1.1.2
- dhcp server lease day 3
-
-# 方式二：全局地址池 + MAC 静态绑定
-ip pool HW
- network 192.168.1.0 mask 24
- gateway-list 192.168.1.1
- dns-list 10.1.1.2
- excluded-ip-address 192.168.1.200 192.168.1.254
- lease day 10
- static-bind ip-address 192.168.1.10 mac-address 00e0-fc00-00aa
-interface GigabitEthernet0/0/1
- dhcp select global
-
-# DHCP 中继（跨网段）
-interface GigabitEthernet0/0/0
- dhcp select relay
- dhcp relay server-ip 10.1.1.2
-
-# 接入层 DHCP Snooping
-dhcp snooping enable ipv4
-interface GigabitEthernet0/0/3
- dhcp snooping enable
-interface GigabitEthernet0/0/24
- dhcp snooping trusted
-```
-
-验证命令：`display ip pool`、`display ip pool name <name> used`、`display dhcp relay all`、`display dhcp relay statistics`、`display dhcp client`、`display dhcp snooping user-bind all`。
-
----
-
-### 9. 分层排障
+### 8. 分层排障
 
 | 现象 | 排查方向 |
 |---|---|
-| 客户端获取不到地址 | 未全局 `dhcp enable`；接口未 `dhcp select interface/global/relay`；地址池耗尽或网段与接口不匹配；UDP 67/68 被 ACL 阻断；DHCP Snooping 非信任接口丢弃了服务器响应 |
+| 客户端获取不到地址 | 未全局 使能 DHCP；接口未 `dhcp select interface/global/relay`；地址池耗尽或网段与接口不匹配；UDP 67/68 被 ACL 阻断；DHCP Snooping 非信任接口丢弃了服务器响应 |
 | 跨网段分配失败 | 未配置 Relay 或服务器 IP 错误；Hops 超过 16；服务器侧无对应 Giaddr 网段的地址池；服务器到客户端网段缺少回程路由 |
 | 获取的网关/DNS 不对 | 地址池 `gateway-list` / `dns-list` 配置错误；同一广播域存在多台服务器，客户端选到了非预期服务器 |
 | 地址冲突频发 | 手工地址未加入 `excluded-ip-address`；同一网段存在多个重叠地址池；免费 ARP 被阻断 |

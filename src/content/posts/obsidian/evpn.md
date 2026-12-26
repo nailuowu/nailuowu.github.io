@@ -1,12 +1,12 @@
 ---
-title: EVPN技术
-pubDate: 2026-12-25
+title: EVPN
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, BGP, VLAN, MPLS, VPLS]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/evpn技术.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/evpn.md"
 ---
 
 ### 1. 产生背景：从 VPLS 到 EVPN
@@ -24,7 +24,6 @@ VPLS（Virtual Private LAN Service）在 MPLS 网络上模拟二层交换：创�
 EVPN（Ethernet Virtual Private Network，RFC 7432）引入 **MP-BGP 控制平面**统一传递 MAC 与 IP 地址，实现**转控分离**：控制面由 BGP EVPN 路由负责主机信息通告、隧道端点发现与多归属协同；数据面可承载于 MPLS、VXLAN、GRE、SRv6 等多种隧道。由此带来 CE 多活接入、全路径负载分担、快速收敛、PE 成员自动发现、环路避免与广播优化等价值，并随 Type 5 等路由扩展同时支持 L2VPN 与 L3VPN，广泛应用于数据中心（RFC 8365 NVO）、园区网、广域网与 SD-WAN。
 
 ---
-
 ### 2. 基本术语与三张转发表
 
 | 术语 | 含义 |
@@ -40,7 +39,6 @@ EVPN（Ethernet Virtual Private Network，RFC 7432）引入 **MP-BGP 控制平�
 EVPN 维护三张表指导转发：**MAC-VRF 表**（已知单播）、**BUM 流量转发表**（广播/未知单播/组播）、**ES 成员信息表**（记录各 ESI 对应的 PE 成员及 ESI 标签）。
 
 ---
-
 ### 3. BGP EVPN 协议框架与五类路由
 
 EVPN 在 MP-BGP 中定义新 NLRI（EVPN NLRI），由 `MP_REACH_NLRI` 属性携带，**AFI = 25（L2VPN）、SAFI = 70（EVPN）**；下一跳为 VTEP/PE 地址，RD/RT 及 MAC Mobility、ESI Label、ES-Import RT、EVPN Router's MAC 等扩展团体属性承载控制信息。
@@ -59,7 +57,6 @@ EVPN 在 MP-BGP 中定义新 NLRI（EVPN NLRI），由 `MP_REACH_NLRI` 属性携
 - **流量转发阶段**：CE 侧流量触发 PE 本地学习 MAC，并通过 **Type 2** 向远端通告 MAC/IP，后续按标签执行单播转发。
 
 ---
-
 ### 4. 多归属关键机制
 
 | 机制 | 实现 | 价值 |
@@ -71,7 +68,6 @@ EVPN 在 MP-BGP 中定义新 NLRI（EVPN NLRI），由 `MP_REACH_NLRI` 属性携
 | 负载分担 | 远端 PE 的 MAC-VRF 中为同一 MAC 形成指向多个归属 PE 的下一跳与标签，按负载分担算法选路 | 全路径 ECMP |
 
 ---
-
 ### 5. EVPN 与 VXLAN 结合（VXLAN EVPN / NVO）
 
 静态 VXLAN 无控制面，N 节点需 N(N−1)/2 条头端列表且泛洪学习 MAC。BGP EVPN 作为 VXLAN 控制面后，把 VTEP 发现与主机信息学习**从数据平面转移到控制平面**：
@@ -98,7 +94,6 @@ RT 匹配上，EVPN 实例的 RT 控制 MAC/IP 路由进入 BD 的 EVPN 路由�
 - **MAC Mobility**：Type 2 路由携带 MAC Mobility 扩展团体属性与递增序列号 Sequence Number，宣告 VM 从一台 VTEP 迁移到另一台 VTEP，其他 VTEP 收到更高序列号的路由后撤销旧路由并刷新表项（Sequence 由新网关递增后通告）；Sticky 位为 1 表示 MAC 固定不可迁移。
 
 ---
-
 ### 6. 接入服务模式与跨域 EVPN
 
 PE 上 EVPN 实例接入用户网络有三种常见服务模式：**Port Based**（物理接口直接绑定 EVI，仅二层）、**VLAN Based**（子接口分别绑定不同 EVI，支持二/三层）、**VLAN Bundle / VLAN-Aware Bundle**（不同 VLAN 映射至同一或不同 EVI，支持二/三层）。
@@ -112,8 +107,7 @@ PE 上 EVPN 实例接入用户网络有三种常见服务模式：**Port Based**
 | Option C | 两端 PE 间建立端到端 BGP LSP 与 EVPN 邻居，ASBR 不感知 MAC/IP 路由 | 域内三层，域间两层（EVPN + BGP 标签） |
 
 ---
-
-### 7. 典型应用场景与配置速查
+### 7. 典型应用场景
 
 | 场景 | 数据面 / 控制面 | 价值 |
 |---|---|---|
@@ -122,43 +116,15 @@ PE 上 EVPN 实例接入用户网络有三种常见服务模式：**Port Based**
 | 广域 L2VPN / L3VPN | MPLS + EVPN，替代 VPLS | 多活、ECMP、快速收敛，支持 E-LINE/E-TREE/E-LAN |
 | SD-WAN | IPsec VPN + EVPN（RR 与 CPE 间传递 Overlay VPN 路由） | 站点信息自动分发与智能选路 |
 
-```text
-evpn-overlay enable
-bgp 100
- router-id 10.7.7.7
- peer 10.1.1.1 as-number 100
- peer 10.1.1.1 connect-interface LoopBack0
- l2vpn-family evpn
-  peer 10.1.1.1 enable
-  peer 10.1.1.1 advertise irb
-  peer 10.1.1.1 reflect-client
-bridge-domain 100
- vxlan vni 100
- evpn
-  route-distinguisher 2:2
-  vpn-target 100:1
-interface Nve1
- source 11.1.1.1
- mac-address 0000-5e00-0100
- vni 100 head-end peer-list protocol bgp
-interface Vbdif 100
- ip binding vpn-instance vpn1
- ip address 192.168.1.1 24
- arp collect host enable
- arp distribute-gateway enable
-```
-
-验证命令：`display bgp evpn all routing-table`、`display vxlan tunnel`、`display evpn vpn-instance`、`display ip routing-table vpn-instance <name>`、`display mac-address bridge-domain <id>`。
-
 ---
 
 ### 8. 分层排障
 
 | 现象 | 排查方向 |
 |---|---|
-| EVPN 对等体未建立 | `evpn-overlay enable` 未配置；Loopback 之间路由不可达；BGP L2VPN-EVPN 地址族未激活邻居 |
+| EVPN 对等体未建立 | EVPN Overlay 功能 未配置；Loopback 之间路由不可达；BGP L2VPN-EVPN 地址族未激活邻居 |
 | 动态 VXLAN 隧道未建立 | Type 3 路由未收发或 VNI 不一致；VTEP IP 不可达；RT 匹配错误 |
 | 主机 MAC 未同步 | Type 2 路由未生成或 RT 不匹配；EVPN 实例未绑定 BD；本地未学习到主机 MAC |
-| 分布式网关跨子网不通 | L3 VNI 与 IP VPN 实例未绑定；IRB 路由未使能 `advertise irb`；未开启 `arp collect host enable` 导致无 32 位主机路由 |
+| 分布式网关跨子网不通 | L3 VNI 与 IP VPN 实例未绑定；IRB 路由未使能 IRB 路由发布；未开启 ARP 主机路由收集 导致无 32 位主机路由 |
 | BUM 流量重复或成环 | 多归 ESI 配置不一致；DF 选举异常或 ES-Import RT 错误；ESI 标签水平分割未生效 |
 | VM 迁移后流量不更新 | MAC Mobility 序列号未递增；Sticky 位误设为 1 禁止迁移 |

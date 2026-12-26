@@ -39,7 +39,6 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 金融、政务、电力生产控制等强监管或高可靠场景倾向专线；分支众多、预算敏感的企业倾向 MPLS 主链路 + Internet VPN 备链路，或由 SD-WAN 统一编排混合链路。
 
 ---
-
 ### 2. 广域承载网典型架构与角色分工
 
 #### 2.1 三层逻辑架构
@@ -62,7 +61,6 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 | MPLS/IPv6 承载 | MPLS 标签或 IPv6/SRv6 转发 | 以 VPN 实例隔离业务，支持 SLA 与 TE | 大型企业、运营商与行业承载网 |
 
 ---
-
 ### 3. 承载技术演进：从 MPLS 到 SRv6
 
 #### 3.1 演进主线
@@ -80,7 +78,6 @@ source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/conten
 SR Policy 由 `<Headend, Color, Endpoint>` 三元组标识，包含多条候选路径，每条候选路径可含多个带权重的 Segment List 实现主备与负载分担。控制器通过 BGP SR Policy 或 NETCONF 下发策略，业务则依据 Color 匹配对应隧道，实现「云网一体一键导航」——结合云资源负载与网络时延、带宽等因子，把业务引导到最合适的云站点。
 
 ---
-
 ### 4. 广域 VPN 体系
 
 #### 4.1 CE/PE/P 基本模型与转控分离
@@ -102,10 +99,9 @@ SR Policy 由 `<Headend, Color, Endpoint>` 三元组标识，包含多条候选�
 
 #### 4.3 隧道管理与引流
 
-华为设备的隧道管理模块（TNLM）把隧道状态通报给上层应用，并按隧道策略选择可用隧道。传统 MPLS 场景通过 `tunnel-policy` 定义隧道类型与优先顺序及负载分担条数（如先选 CR-LSP 不足再由 LSP 补齐），并在 VPN 实例地址族下应用。引入 SR 后，SR Policy 把「隧道建立」与「隧道策略」融合：VPN 路由携带 Color，头节点据 Color 选择同色 SR Policy 隧道迭代转发；**SR Policy 隧道不支持与其他类型隧道混合选择**，这是与 MPLS 隧道策略的重要差异。
+华为设备的隧道管理模块（TNLM）把隧道状态通报给上层应用，并按隧道策略选择可用隧道。传统 MPLS 场景通过 隧道策略 定义隧道类型与优先顺序及负载分担条数（如先选 CR-LSP 不足再由 LSP 补齐），并在 VPN 实例地址族下应用。引入 SR 后，SR Policy 把「隧道建立」与「隧道策略」融合：VPN 路由携带 Color，头节点据 Color 选择同色 SR Policy 隧道迭代转发；**SR Policy 隧道不支持与其他类型隧道混合选择**，这是与 MPLS 隧道策略的重要差异。
 
 ---
-
 ### 5. 流量优化、SLA 与网络切片
 
 #### 5.1 全局流量优化三阶段
@@ -135,7 +131,6 @@ SLA 是服务提供方与客户对连通性、时延、带宽、抖动、丢包�
 传统带外测量（Ping、TraceRoute、TWAMP、Y.1731）发送的是测试报文，路径可能与真实业务不一致，且为间隔采样，精度有限。iFIT（in-situ Flow Information Telemetry）直接在真实业务报文中插入染色标记，配合逐包计数与时戳、Telemetry 周期上报，可获得端到端与逐跳的时延、抖动、丢包率，并基于各节点上报的流表方向、接口与 TTL 由控制器还原真实转发路径、定界质差最小区域。它不依赖隧道类型（MPLS/SR-MPLS/SRv6）和中间节点是否支持 iFIT，在 SRv6 场景中iFIT 扩展头可封装在 SRH 的 Option TLV 中。
 
 ---
-
 ### 6. 可靠性体系与管控析运维
 
 #### 6.1 分层保护
@@ -163,7 +158,6 @@ SLA 是服务提供方与客户对连通性、时延、带宽、抖动、丢包�
 | iFIT | 随流真实业务测量与路径还原、故障定界 |
 
 ---
-
 ### 7. SD-WAN：面向应用与云化的广域重构
 
 #### 7.1 产生动因
@@ -190,7 +184,6 @@ SDN 通过转发、控制、业务应用三层解耦（业务层、控制层、�
 - **运营商 SD-WAN**：运营商提供控制器与 SD-WAN GW，实现企业分支与传统运营商骨干网灵活对接，企业可自管或托管。
 
 ---
-
 ### 8. 典型场景与规划要点
 
 | 场景 | 典型方案 | 关键考量 |
@@ -204,40 +197,12 @@ SDN 通过转发、控制、业务应用三层解耦（业务层、控制层、�
 规划时须先明确业务 SLA 分级与站点角色，再选择接入方式、承载技术与 VPN 控制面；同步设计 QoS/切片策略、多级可靠性、隧道与 Color 引流规则，以及采集—分析—调优的运维闭环。
 
 ---
-
-### 9. 华为 VRP 关键配置速查
-
-```text
-# 隧道策略：优先 CR-LSP，不足由 LSP 补齐，最多 2 条负载分担
-tunnel-policy policy1
- tunnel select-seq cr-lsp lsp load-balance-number 2
-ip vpn-instance vpn1
- ipv4-family
-  tnl-policy policy1
-
-# 广域 QoS 出口整形与队列模板（详见 QoS 专题）
-qos queue-profile WAN-QUEUE
- queue 5 pq
- queue 2 wfq weight 20
- qos gts cir 20000 cbs 2000000
-
-# 隧道与业务验证
-display tunnel-info all
-display ip vpn-instance verbose
-display bgp vpnv4 all routing-table
-display ip routing-table vpn-instance vpn1
-display qos queue-profile WAN-QUEUE
-display interface <interface-type> <interface-number>
-```
-
----
-
-### 10. 分层排障
+### 9. 分层排障
 
 | 层级 | 现象 | 排查着眼点 |
 |---|---|---|
 | 接入/链路 | 站点专线不通或频繁闪断 | 核对物理光功率、MSTP/以太链路协商、运营商限速值、出口整形匹配情况 |
-| 承载隧道 | VPN 业务中断但底层 IP 可达 | 检查 LDP/TE/SR 隧道状态、`display tunnel-info all`、IGP/BGP-LS 拓扑完整性 |
+| 承载隧道 | VPN 业务中断但底层 IP 可达 | 检查 LDP/TE/SR 隧道状态、隧道信息汇总、IGP/BGP-LS 拓扑完整性 |
 | 路由/VPN | 同 VPN 站点不可达或跨 VPN 串扰 | 核对 RD/RT 规划、私网路由交叉、隧道迭代、隧道策略与 SR Policy Color 匹配 |
 | QoS/SLA | 关键业务时延抖动或丢包 | 检查 CE 侧 DSCP 标记、PE 映射、队列调度、CAR/GTS 统计与 WRED 丢弃 |
 | 可靠性 | 故障切换时间过长 | 核对 BFD 检测、FRR/TI-LFA/VPN FRR 是否生效、主备路径是否真正物理分离 |

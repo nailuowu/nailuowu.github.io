@@ -21,7 +21,6 @@ SR-TE（Segment Routing Traffic Engineering）利用多个 SID 的有序组合�
 | 路径调整 | 头节点改标签栈即可，无需逐节点下发配置 | 需逐跳信令与状态同步 |
 
 ---
-
 ### 2. 标签分配、路径表达与转发
 
 #### 2.1 拓扑与标签收集
@@ -40,7 +39,6 @@ SR-TE（Segment Routing Traffic Engineering）利用多个 SID 的有序组合�
 数据转发时，转发器根据隧道 LSP 对应的标签栈对报文执行标签操作，并按栈顶标签逐跳查找出接口。若标签栈深度超过设备能力，需由控制器指定**粘连节点**并分配**粘连标签（Binding SID）**把长路径拆为多段逐段转发。
 
 ---
-
 ### 3. 隧道建立流程
 
 SR-MPLS TE 支持手工显式路径、头节点 CSPF 算路与控制器算路三种方式，控制器算路流程为：
@@ -57,7 +55,6 @@ SR-MPLS TE 支持手工显式路径、头节点 CSPF 算路与控制器算路三
 早期 SR-MPLS TE 沿用 RSVP-TE 的「隧道接口」概念，存在三项不足：隧道接口与流量导入分离造成引流复杂、性能不高；隧道须预先配置且需明确终点，无法适应终点未知场景；基于隧道接口的 ECMP 受限。SR Policy 取消了隧道接口概念，以 `<headend, color, endpoint>` 标识路径、通过路由着色自动引流，成为当前主流实现。
 
 ---
-
 ### 4. SR Policy 模型与引流
 
 #### 4.1 层次模型
@@ -84,7 +81,6 @@ SR-MPLS TE 支持手工显式路径、头节点 CSPF 算路与控制器算路三
 - **BSID 引流**：头端收到带 BSID 的报文时直接绑定相应 Policy 转发，常用于粘连与跨域场景。
 
 ---
-
 ### 5. 可靠性与路径保护
 
 | 保护手段 | 作用 |
@@ -97,35 +93,7 @@ SR-MPLS TE 支持手工显式路径、头节点 CSPF 算路与控制器算路三
 | BE 逃生 | 主备 SR Policy 均失效时，VPN 业务可回落到 SR-BE 承载，推荐 Policy 优先、BE 兜底 |
 
 ---
-
-### 6. 华为 VRP 配置参考
-
-```text
-# 静态 SR-MPLS Policy（含候选路径与 Segment List）
-segment-routing
- global-block 16000 23999
- segment-list SL1
-  index 10 mpls label 16002
-  index 20 mpls label 1023
- sr-policy
-  policy P1
-   color 100 endpoint 3.3.3.3
-   candidate-path preference 200
-    segment-list SL1
-
-# 给路由打 Color 并按 Color 引流
-route-policy COLOR_IN permit node 10
- apply extcommunity color 0:100
-bgp 65001
- ipv4-family vpn-instance vpna
-  import-route direct route-policy COLOR_IN
-```
-
-验证命令：`display sr-policy`、`display tunnel-info all`、`display bgp sr-policy routing-table`、`display segment-routing segment-list`。
-
----
-
-### 7. 排障
+### 6. 排障
 
 | 现象 | 排查方向 |
 |---|---|

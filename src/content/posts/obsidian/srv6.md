@@ -23,7 +23,6 @@ SRv6 的核心价值在于**网络编程**：把表达网络功能的指令嵌�
 | 兼容演进 | 先以 SRv6 BE 快速开通，再按需升级中间节点部署 SRv6 Policy |
 
 ---
-
 ### 2. SRH：结构与三层编程空间
 
 RFC 8754 定义 **SRH（Segment Routing Header）** 为 IPv6 路由扩展头（基本报头 `Next Header = 43`，SRH 中 `Routing Type = 4`）。主要字段包括：
@@ -41,7 +40,6 @@ RFC 8754 定义 **SRH（Segment Routing Header）** 为 IPv6 路由扩展头（�
 SRH 提供三层可编程空间：**第一层** Segment List 组合多个 Segment 形成路径（类似 MPLS 标签栈）；**第二层** 128 bit SID 可灵活划分 Locator/Function/Arguments 且各段长度可变（远胜 MPLS 定长 20 bit 标签）；**第三层** 紧随 Segment List 的可选 TLV，可在转发面封装非规则类信息。
 
 ---
-
 ### 3. SRv6 SID：Locator、Function 与 Arguments
 
 SRv6 Segment 即 **SRv6 SID**，为 IPv6 地址形式，格式 `Locator:Function:Arguments`，总长满足 `L + F + A ≤ 128`，不足 128 bit 时以 0 补齐；无 Arguments 时简化为 `Locator:Function`。它类似计算机指令：Locator 对应寻址，Function 对应操作码（Opcode），Arguments 对应操作数。
@@ -65,7 +63,6 @@ SRv6 Segment 即 **SRv6 SID**，为 IPv6 地址形式，格式 `Locator:Function
 静态配置 SID 时 SID 只占用 Function 中的静态段（静态段取值从 1 开始），动态分配时占用动态段与静态段（动态段从 1 开始）；Locator 可通过 `static` 与 `args` 指定静态段与参数段长度，从而规划可用 Opcode 数量。
 
 ---
-
 ### 4. 节点角色与 SRH 处理过程
 
 RFC 8754 定义三类节点：
@@ -79,7 +76,6 @@ RFC 8754 定义三类节点：
 SRH 从下往上逆序操作：`Segment List[n]` 是第一个执行的 SID，`SL=n` 时 IPv6 DA = `Segment List[n]`；每经过一个 Endpoint 节点，SL 减 1、IPv6 DA 更新为 `Segment List[SL-1]`。与 SR-MPLS 标签逐跳弹出不同，**SRv6 SRH 中的 Segment 经过节点后不会被弹出，因此 SRv6 报文头可做路径回溯**，为随流检测与故障定位提供条件。
 
 ---
-
 ### 5. SRv6 指令集与附加行为
 
 #### 5.1 Endpoint 与源节点行为
@@ -107,7 +103,6 @@ Reduced SRH 与标准 SRH 的区别是 Segment List 不包含已经存在于 IPv
 Flavors 可组合定义（如 End SID 同时带 PSP 与 USP），附着于 End、End.X、End.T 等指令。
 
 ---
-
 ### 6. 两种转发模式：SRv6 BE 与 SRv6 Policy
 
 | 模式 | 机制 | 特点 |
@@ -120,7 +115,6 @@ Flavors 可组合定义（如 End SID 同时带 PSP 与 USP），附着于 End�
 **L3VPNv4 over SRv6 BE 转发逻辑**：Egress PE 为 VPN 分配 End.DT4 VPN SID（如 `B8::D100`）并随 BGP VPN 路由发布；Ingress PE 查 VPN 路由得到该 SID，封装 IPv6 头（DA = VPN SID）后按 Locator 路由转发；中间节点仅做普通 IPv6 转发；Egress PE 命中 Local SID 表执行 End.DT4，解封装并在对应 VRF 中查表转发给 CE。
 
 ---
-
 ### 7. SRv6 Policy 模型、下发与引流
 
 #### 7.1 标识与层次
@@ -137,7 +131,6 @@ SRv6 Policy 由三元组 **`<headend, color, endpoint>`** 唯一标识（指定�
 - **基于 DSCP 引流**：去往同一目的的不同业务（HTTP/FTP）先按 Endpoint 匹配 Policy Group，再按报文 DSCP 查映射策略迭代到不同 Policy，实现更精细的业务区分。
 
 ---
-
 ### 8. 跨域、路径粘连与典型用例
 
 **跨域 SID 传递**：AS 内通过扩展 IGP 获取 SID，跨域需借助 BGP 传递 SID，即 **BGP EPE（Egress Peer Engineering）**，并配合 IS-IS 与 BGP 双向引入，由 BGP 路由携带 SRv6 相关路由与 End.X SID。
@@ -152,7 +145,6 @@ SRv6 Policy 由三元组 **`<headend, color, endpoint>`** 唯一标识（指定�
 | 应用感知网络（APN6） | 边缘设备识别应用 ID 并经 IPv6 扩展头传递，PE 按应用 ID 差异化编排路径 |
 
 ---
-
 ### 9. 高可靠性体系
 
 | 层次 | 技术 | 说明 |
@@ -166,26 +158,9 @@ SRv6 Policy 由三元组 **`<headend, color, endpoint>`** 唯一标识（指定�
 | 瞬态防护 | 防微环 | 故障恢复回切时，已完成收敛的节点封装新 SRH 显式约束路径，避免与未收敛节点形成环路 |
 
 ---
-
-### 10. Locator 规划与配置速查
+### 10. Locator 规划原则
 
 Locator 在 IPv6 主机地址字段内分配，建议按层次化与预留原则规划：固定前缀 + 子网/站点 ID + 节点 ID + Function（含动/静位、End/End.X/End.DT 类型编码）+ Args。建议 End、End.X 及 OAM SID 静态分配，VPN 数量多或变化频繁时的 End.DT 等业务 SID 动态分配。IGP 优先 IS-IS（规模更大、原生 TLV 扩展、IPv6 无需另部署 OSPFv3、SRv6 标准化更成熟）。
-
-```text
-segment-routing ipv6
- locator srv6_locator1 ipv6-prefix 2001:DB8:ABCD:: 64 static 32 args 0
-  opcode ::1 end
-  opcode ::2 end-x interface GigabitEthernet3/0/0 nexthop 2001:DB8:200::1
-  opcode ::100 end-dt4 vpn-instance vpna
-isis 1
- cost-style wide
- segment-routing ipv6 locator srv6_locator1
-bgp 65001
- ipv4-family vpn-instance vpna
-  segment-routing ipv6 traffic-engineer best-effort
-```
-
-验证命令：`display segment-routing ipv6 local-sid`、`display isis route ipv6`、`display bgp link-state unicast routing-table`、`display bgp sr-policy ipv6 routing-table`、`display sr-policy ipv6`、`ping srv6`、`tracert srv6`。
 
 ---
 

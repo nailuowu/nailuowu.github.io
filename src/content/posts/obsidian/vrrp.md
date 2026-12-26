@@ -1,12 +1,12 @@
 ---
-title: VRRP协议
-pubDate: 2026-12-25
+title: VRRP
+pubDate: 2026-12-26
 category: 华为 Datacom
 tags: [理论笔记, 华为, VLAN, MSTP, IPv6, Eth-Trunk, VRRP]
 type: note
 noteKind: theory
 series: Huawei-Datacom/Theory
-source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/vrrp协议.md"
+source: "https://github.com/NarakuEric/narakueric.github.io/blob/main/src/content/posts/obsidian/vrrp.md"
 ---
 
 ### 1. 产生背景与协议定位
@@ -29,7 +29,6 @@ VRRP 是 IETF 定义的第一跳冗余协议（FHRP），运行在局域网的�
 VRRP 通告封装在 IP 报文中，协议号 112，TTL 必须为 255（用于防止跨网段转发与伪造），IPv4 目的组播地址为 `224.0.0.18`。由于采用组播且 TTL 限制为 255，**VRRP 通告只能在同一个广播域内传播**，因此备份组成员必须处于同一二层网络。
 
 ---
-
 ### 2. 基本概念与标识体系
 
 | 概念 | 含义与约束 |
@@ -48,7 +47,6 @@ VRRP 通告封装在 IP 报文中，协议号 112，TTL 必须为 255（用于�
 一个容易被忽略的细节：VRRP 通告报文的**源 IP 是 Master 设备接口的真实 IP，而不是虚拟 IP**。这一点决定了 Backup 在收到同优先级通告时可以通过比较源 IP 来决胜。
 
 ---
-
 ### 3. Advertisement 报文与定时器
 
 #### 3.1 报文字段
@@ -88,7 +86,6 @@ Skew_Time 的设计有两层用意：一是让优先级更高的 Backup 接管�
 可见普通主备切换的收敛时间通常在 3 秒以上；当业务对中断更敏感时，需要借助 BFD 联动把检测压缩到毫秒级。
 
 ---
-
 ### 4. 状态机与 Master 选举
 
 #### 4.1 三种状态与行为矩阵
@@ -109,7 +106,6 @@ Skew_Time 的设计有两层用意：一是让优先级更高的 Backup 接管�
 4. **IP 地址拥有者存在**：若 R1 接口 IP 恰为虚拟 IP，其优先级自动为 255，无须等待任何定时器，接口 Up 后直接进入 Master；其他设备收到优先级 255 的通告后保持 Backup。
 
 ---
-
 ### 5. 主备切换、抢占与回切
 
 #### 5.1 两条故障切换路径
@@ -133,7 +129,6 @@ Skew_Time 的设计有两层用意：一是让优先级更高的 Backup 接管�
 在繁忙或抖动频繁的网络中，应适当增大抢占延时；若与 BFD 联动实现快速切换，则通常让 Master 配置延时抢占、Backup 配置立即抢占，以兼顾故障切换速度与恢复稳定性。
 
 ---
-
 ### 6. 典型组网与联动机制
 
 #### 6.1 多备份组负载分担
@@ -170,50 +165,11 @@ VRRP 备份组之间链路故障时，通告无法交互，Backup 须等待 MAST
 **核心规划纪律是让 VRRP Master 与对应 MSTI 的根桥位于同一台设备**。例如 Instance 1 承载 VLAN 10、根桥为 SW1，则 VLAN 10 网关的 VRRP Master 也应在 SW1；Instance 2 承载 VLAN 20、根桥为 SW2，则 VLAN 20 网关的 VRRP Master 在 SW2。若根桥与网关错配，流量会先跨阻塞链路绕行再到网关，产生次优路径与额外时延。
 
 ---
-
-### 7. 华为 VRP 配置与验证解读
-
-```text
-# R1（主设备）：下行接口启用 VRRP，监视上行接口
-interface GigabitEthernet0/0/0
- ip address 192.168.1.253 255.255.255.0
- vrrp vrid 1 virtual-ip 192.168.1.254
- vrrp vrid 1 priority 120
- vrrp vrid 1 preempt-mode timer delay 10
- vrrp vrid 1 track interface GigabitEthernet0/0/1 reduced 30
- vrrp vrid 1 track bfd-session 1 increased 40
-
-# R2（备设备）：同 VRID、同虚拟 IP、默认优先级 100
-interface GigabitEthernet0/0/0
- ip address 192.168.1.252 255.255.255.0
- vrrp vrid 1 virtual-ip 192.168.1.254
-
-# 验证
-display vrrp
-display vrrp statistics
-display vrrp bfd-session
-```
-
-`display vrrp` 输出的关键字段解读：
-
-| 字段 | 含义 |
-|---|---|
-| `State` | 本设备在备份组中的状态（Master / Backup / Initialize） |
-| `Virtual IP` / `Virtual MAC` | 虚拟网关地址与由 VRID 推导的虚拟 MAC |
-| `PriorityRun` / `PriorityConfig` | 当前生效优先级 / 配置优先级；两者不同通常说明 Track 或 BFD 已调整优先级 |
-| `MasterPriority` / `Master IP` | 当前 Master 的优先级与接口 IP |
-| `Preempt` / `Delay Time` | 是否开启抢占及抢占延时秒数 |
-| `TimerRun` / `TimerConfig` | 生效与配置的通告间隔 |
-| `Check TTL` | TTL 检查开关，缺省为 YES |
-| `Track IF` / `Priority reduced` / `IF state` | 监视接口、故障扣减值与当前接口状态 |
-
----
-
-### 8. 分层排障
+### 7. 分层排障
 
 | 现象 | 常见原因 | 排查与处置 |
 |---|---|---|
-| 出现双 Master | 两端不在同一广播域或组播 `224.0.0.18` 被过滤；通告间隔、VRID、认证参数不一致；VRRP 报文 TTL 不为 255 | 检查二层连通与组播策略，核对 `display vrrp` 的 Timer/Auth 参数 |
+| 出现双 Master | 两端不在同一广播域或组播 `224.0.0.18` 被过滤；通告间隔、VRID、认证参数不一致；VRRP 报文 TTL 不为 255 | 检查二层连通与组播策略，核对 VRRP 状态与统计信息 的 Timer/Auth 参数 |
 | 主备频繁切换 | 链路抖动或 CPU 过载导致通告间歇丢失；未配置抢占延时；Track 扣减阈值过于敏感 | 增大抢占延时，检查链路质量与设备负载，调整 Track 扣减值 |
 | Master 上行故障但业务不通 | 未配置 `track interface`，或扣减后优先级仍高于 Backup，未触发切换 | 核对 PriorityRun 与 Track 配置，确保故障后低于 Backup 优先级 |
 | 终端无法访问虚拟网关 | 虚拟 IP 掩码或网段规划错误；终端网关指向错误；Master 未以虚拟 MAC 响应 ARP | 检查终端 ARP 表中虚拟 IP 对应的 MAC 是否为 `0000-5e00-01xx` |

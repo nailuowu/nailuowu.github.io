@@ -30,7 +30,6 @@ MPLS TE（MPLS Traffic Engineering）在 MPLS 转发面上叠加约束计算与�
 主流实现为 **RSVP-TE**（RFC 3209 扩展），CR-LDP 虽较简单但基本未在现网部署。
 
 ---
-
 ### 2. 四大功能组件与实现流程
 
 MPLS TE 的运行由四个组件串联完成：
@@ -43,7 +42,6 @@ MPLS TE 的运行由四个组件串联完成：
 **TEDB 与 LSDB 的区别**：两者来源相同（均为 IGP 泛洪产物），但内容上 TEDB 额外包含带宽、颜色、SRLG 等 TE 属性；功能上 LSDB 服务于 IGP 最短路径计算，TEDB 服务于 CR-LSP 约束路径计算，二者是相互独立的数据库。
 
 ---
-
 ### 3. 信息发布：TE 属性与泛洪
 
 | 属性 | 作用 |
@@ -58,7 +56,6 @@ MPLS TE 的运行由四个组件串联完成：
 TE 信息的泛洪在 IGP 本身状态变化、链路生效/失效、链路属性（Cost、管理组等）变化，以及带宽变化超过阈值时触发；为避免大量隧道批量建立时频繁泛洪，链路带宽变化支持按**泛洪阈值**（如 10%）触发。IS-IS 使用 TE Metric 需要 Wide Metric（TLV 135，度量范围扩展至 24 bit），而 Narrow Metric 仅 6 bit（0～63）难以满足大型 TE 需求。
 
 ---
-
 ### 4. 路径计算：CSPF 与显式路径
 
 #### 4.1 CSPF 算法过程
@@ -78,7 +75,6 @@ CSPF 只在 **LSP 头节点**运行，与每台路由器都跑 SPF 的 IGP 不�
 - 两者可混合使用，并结合 Include/Exclude 控制经过或绕开特定节点。
 
 ---
-
 ### 5. 路径建立：RSVP-TE 与 CR-LSP
 
 #### 5.1 RSVP-TE 消息与软状态
@@ -101,7 +97,6 @@ RSVP 会话由五元组 `{Sender Address, LSP ID, Endpoint Address, Tunnel ID, E
 MPLS TE Tunnel 是**单向的**，双向互访需建立两条方向相反的隧道。若两条独立隧道互不相干，一端倒换无法及时通知另一端，因此可部署**双向关联 LSP**（通过 Tunnel ID 与 Ingress LSR ID 将正反 LSP 首尾绑定，一端故障可通知另一端同步倒换）或**静态双向共路 LSP**（手工配置正反标签与带宽，两方向转发表互相感知，两个方向均满足才 Up，时延与抖动更一致）。
 
 ---
-
 ### 6. 流量引入 TE 隧道
 
 TE 隧道建立后不像 LDP LSP 那样自动承载流量，必须显式引流：
@@ -116,7 +111,6 @@ TE 隧道建立后不像 LDP LSP 那样自动承载流量，必须显式引流�
 | 隧道策略（Tunnel Policy） | L2/L3VPN over TE 中通过 `tunnel select-seq cr-lsp` 选择 CR-LSP 隧道并迭代 | VPN 业务承载 |
 
 ---
-
 ### 7. 可靠性：路径保护、FRR 与故障检测
 
 #### 7.1 端到端路径保护（CR-LSP 备份）
@@ -146,7 +140,6 @@ FRR 实现五步：主备 CR-LSP 建立 → 绑定旁路隧道（在 NHLFE 中�
 **MPLS TE 隧道保护组**提供双向隧道的端到端保护：主隧道与保护隧道须同入节点、同目的地址，均为双向关联 LSP 或静态双向共路 LSP，通过 Tunnel ID 绑定，支持手动/自动倒换与 WTR 回切；保护隧道不能被其他保护隧道嵌套且不能使能 TE FRR，其带宽等属性可与主隧道不同，这是与 CR-LSP 备份的重要区别。
 
 ---
-
 ### 8. 高级特性
 
 | 特性 | 机制 |
@@ -157,41 +150,7 @@ FRR 实现五步：主备 CR-LSP 建立 → 绑定旁路隧道（在 NHLFE 中�
 | 负载分担 | 支持多条 TE 隧道间等价（逐流为主）或非等价（按带宽比例/负载分担值）分担；TE 隧道与 IGP 路由之间不支持负载分担 |
 
 ---
-
-### 9. 华为 VRP 配置参考
-
-```text
-mpls lsr-id 1.1.1.1
-mpls
- mpls te
- mpls rsvp-te
- mpls te cspf
-interface GigabitEthernet0/0/0
- mpls te
- mpls rsvp-te
- mpls te bandwidth max-reservable-bandwidth 100000
- mpls te bandwidth bc0 100000
- mpls te link administrative group 10101
-isis 1
- cost-style wide
- traffic-eng level-2
-interface Tunnel1
- ip address unnumbered interface LoopBack0
- tunnel-protocol mpls te
- destination 4.4.4.4
- mpls te tunnel-id 1
- mpls te bandwidth ct0 40000
- mpls te priority 0 7
- mpls te affinity property 10101 mask 11011
- mpls te path explicit-path p1
- mpls te signal-protocol rsvp-te
-```
-
-验证命令：`display mpls te tunnel`、`display mpls te cspf tedb node`、`display mpls rsvp-te psb-content`、`display mpls rsvp-te rsb-content`、`display mpls te status`。
-
----
-
-### 10. 分层排障
+### 9. 分层排障
 
 | 现象 | 排查方向 |
 |---|---|
